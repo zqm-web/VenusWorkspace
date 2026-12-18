@@ -1,0 +1,6 @@
+{
+  "id": "nuendo-edit",
+  "name": "编辑",
+  "kind": "category",
+  "parent": "nuendo"
+}

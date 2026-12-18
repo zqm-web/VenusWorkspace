@@ -1,0 +1,11 @@
+{
+  "id": "random-container",
+  "name": "随机容器播放器",
+  "kind": "tool",
+  "parent": "engine",
+  "page": "random-container",
+  "description": "从 Nuendo 导入声音，按 Wwise 随机容器模式实时试听",
+  "localFrames": true,
+  "order": 20,
+  "iconPath": "M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5"
+}

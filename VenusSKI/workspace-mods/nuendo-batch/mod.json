@@ -1,0 +1,6 @@
+{
+  "id": "nuendo-batch",
+  "name": "批处理",
+  "kind": "category",
+  "parent": "nuendo"
+}

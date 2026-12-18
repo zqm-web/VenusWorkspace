@@ -1,0 +1,11 @@
+{
+  "id": "xy-performance",
+  "name": "XY 演奏器",
+  "kind": "tool",
+  "parent": "engine",
+  "page": "xy-performance",
+  "description": "按住演奏，拖动改变音高、滤波和音量",
+  "localFrames": true,
+  "order": 30,
+  "iconPath": "M4 3v17h17M7 15l5-7 5 4 M15 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Harken 引擎 · VenusSound</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/panel/js/browser-workspace.js"></script><script defer src="/app.js"></script>
+</head>
+<body>
+  <header><span class="brand">VenusSound</span><span class="divider">/</span>声音工作台</header>
+  <main>
+    <h1>Harken 引擎</h1>
+    <section aria-labelledby="session-title">
+      <div class="heading"><h2 id="session-title">当前会话</h2><span id="badge" class="badge">正在连接面板</span></div>
+      <div class="readout">
+        <div><span>引擎版本</span><strong id="version">—</strong></div>
+        <div><span>已接入窗口</span><strong id="users">—</strong></div>
+        <div><span>采样率</span><strong id="rate">—</strong></div>
+      </div>
+      <dl id="runtime" hidden>
+        <dt>运行文件</dt><dd id="active-path"></dd>
+        <dt>构建版本</dt><dd id="active-build"></dd>
+        <dt>进程 PID</dt><dd id="pid"></dd>
+      </dl>
+      <p id="hint">打开面板后，点「接入引擎」开始使用。</p>
+      <div class="controls">
+        <button id="acquire" class="primary" disabled>接入引擎</button>
+        <button id="audition" disabled>播放测试音</button>
+        <button id="release" disabled>释放引擎</button>
+      </div>
+      <output aria-live="polite" id="feedback"></output>
+    </section>
+    <section aria-labelledby="settings-title">
+      <h2 id="settings-title">下次启动的 Host</h2>
+      <p>更新引擎时，选用新版本的文件。已接入的窗口可以继续使用当前版本。</p>
+      <form id="settings"><label for="path">harken_host.exe 路径</label>
+        <div class="path-row"><input id="path" name="path" required spellcheck="false" autocomplete="off"><button id="save" disabled>保存路径</button></div>
+      </form>
+      <dl><dt>已选构建</dt><dd id="selected-build">—</dd><dt>已选路径</dt><dd id="selected-path">—</dd></dl>
+      <output aria-live="polite" id="config-result"></output>
+    </section>
+  </main>
+</body>
+</html>

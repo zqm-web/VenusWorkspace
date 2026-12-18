@@ -1,0 +1,10 @@
+{
+  "id": "harken-arrangement",
+  "name": "Harken 导入编排",
+  "kind": "tool",
+  "parent": "nuendo-batch",
+  "page": "harken-arrangement",
+  "localFrames": true,
+  "description": "编排标记去向，导出后自动写入 Harken",
+  "order": 30
+}

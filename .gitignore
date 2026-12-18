@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.local/
+EngineWeb/harken/bin/
+
+# Locally installed audio library; never include its implementation or fixtures in Git.
+/EngineWeb/features/prolayer/
+/EngineWeb/prolayer/
+/EngineWeb/workspace-mods/prolayer/
+/EngineWeb/tests/workspace-prolayer.cjs
+/EngineWeb/assets/asset_library.py
+/EngineWeb/assets/clip_archive.py
+/EngineWeb/assets/clip_drag.py
+/EngineWeb/assets/clip_intake.py
+/EngineWeb/assets/clip_library.py
+/EngineWeb/assets/clip_sources.py
+/EngineWeb/assets/file_drag_win.py
+/EngineWeb/assets/waveform.py
+/tools/srf_parser.py

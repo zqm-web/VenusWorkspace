@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>声音设计草图</title>
+  <link rel="stylesheet" href="sketch.css">
+  <script defer src="/workspace-engine/client.js"></script>
+  <script defer src="sketch.js"></script>
+</head>
+<body>
+  <header class="workspace-bar">
+    <div class="brand"><strong>声音设计草图</strong><span>你来描述和绘制，AI 按它选样</span></div>
+    <output id="feedback" aria-live="polite"></output>
+  </header>
+  <main>
+    <aside class="projects" aria-labelledby="projects-title">
+      <div class="projects-head">
+        <h2 id="projects-title">草图</h2>
+        <button type="button" id="new">新建草图</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="empty" hidden>还没有草图。点「新建草图」开始，或让 AI 先建一份请你来画。</p>
+    </aside>
+
+    <section id="welcome">
+      <h1>先说清楚要什么声音，再画出它的起落</h1>
+      <ol>
+        <li>写下需求和你想要的听感。</li>
+        <li>按住鼠标在画布上拖动，画出整个声音从响起到消失的能量曲线。</li>
+        <li>需要几种素材叠在一起时，添加分层，每层各画一条。</li>
+        <li>点「确认交给 AI」。确认之前 AI 不会开始选样；确认之后 AI 要改你的曲线，必须先回来请你确认。</li>
+      </ol>
+    </section>
+
+    <section id="editor" hidden>
+      <p id="request" hidden></p>
+      <div class="fields">
+        <label class="field name">名称<input id="name" maxlength="128" autocomplete="off" placeholder="例如 旧挂锁打开"></label>
+        <label class="field seconds">时长（秒）<input id="seconds" type="number" min="0.05" max="120" step="0.05" value="1"></label>
+        <span id="stage" class="badge"></span>
+      </div>
+      <div class="fields texts">
+        <label class="field">需求<textarea id="brief" rows="2" placeholder="这个声音用在哪里，发生了什么动作"></textarea></label>
+        <label class="field">听感<textarea id="skill" rows="2" placeholder="想要什么感觉：干脆还是拖尾，重还是轻，哪里最强，怎么收"></textarea></label>
+      </div>
+
+      <div class="curves" role="tablist" aria-label="曲线">
+        <div id="chips"></div>
+        <button type="button" id="add-layer" title="添加一层要单独选料和摆放的声音">＋ 分层</button>
+      </div>
+      <div id="layer-fields" class="fields" hidden>
+        <label class="field">这一层是什么<input id="layer-role" maxlength="200" autocomplete="off" placeholder="例如 锁梁弹开的金属声"></label>
+        <label class="field">备注<input id="layer-notes" maxlength="500" autocomplete="off" placeholder="对这一层的额外要求，可不填"></label>
+        <button type="button" id="remove-layer">删除这一层</button>
+      </div>
+      <p id="layer-check" class="layer-check" hidden></p>
+
+      <div class="toolbar">
+        <div class="modes" role="group" aria-label="绘制方式">
+          <button type="button" id="mode-pen" aria-pressed="true" title="按住拖动，画过的时间段会被新的线替换">画笔</button>
+          <button type="button" id="mode-point" aria-pressed="false" title="点空白处加点，拖动点调整，双击点删除">调点</button>
+        </div>
+        <button type="button" id="undo" title="Ctrl+Z">撤销</button>
+        <button type="button" id="clear">清空这条</button>
+        <button type="button" id="sum" title="按各分层叠加后的能量生成整体曲线">用分层合成整体</button>
+        <output id="readout"></output>
+      </div>
+      <div class="canvas-wrap"><canvas id="canvas" aria-label="能量曲线画布"></canvas></div>
+      <p class="hint">高度是相对响度：最响的地方画到顶，分层按它在整体里有多响来画。曲线两端之外视为无声。画笔只替换画过的那一段时间；想整条重画，先点「清空这条」。</p>
+
+      <div class="actions">
+        <button type="button" id="save">保存草稿</button>
+        <button type="button" id="confirm">确认交给 AI</button>
+        <button type="button" id="reload">重新载入</button>
+        <span id="revision"></span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "id": "sdk-marker-rename",
+  "name": "SDK 循环标记改名",
+  "entry": "index.html",
+  "hostApi": {
+    "version": 1,
+    "capabilities": [
+      "markers.read",
+      "markers.rename"
+    ]
+  }
+}

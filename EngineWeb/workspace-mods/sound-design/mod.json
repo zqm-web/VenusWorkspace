@@ -1,0 +1,11 @@
+{
+  "id": "sound-design",
+  "name": "声音设计草图",
+  "kind": "tool",
+  "parent": "editing",
+  "page": "sound-design",
+  "description": "写下需求和听感，画出整体与分层的能量曲线，交给 AI 选样",
+  "localFrames": true,
+  "order": 20,
+  "iconPath": "M3 19c3 0 3-12 6-12s3 8 5.5 8 2.5-4 6.5-4 M3 21h18"
+}

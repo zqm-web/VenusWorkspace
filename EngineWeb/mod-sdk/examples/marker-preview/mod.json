@@ -1,0 +1,11 @@
+{
+  "id": "sdk-marker-preview",
+  "name": "SDK 循环标记预览",
+  "entry": "index.html",
+  "hostApi": {
+    "version": 1,
+    "capabilities": [
+      "markers.read"
+    ]
+  }
+}

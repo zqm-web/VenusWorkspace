@@ -1,0 +1,9 @@
+{
+  "id": "sheet-naming",
+  "name": "飞书原表命名",
+  "kind": "tool",
+  "parent": "nuendo-batch",
+  "page": "sheet-naming",
+  "description": "在飞书原表里编辑需求、点选样本并给循环标记命名",
+  "order": 20
+}

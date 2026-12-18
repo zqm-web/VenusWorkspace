@@ -1,0 +1,10 @@
+{
+  "id": "sfx-align",
+  "name": "音效组合对齐",
+  "kind": "tool",
+  "parent": "nuendo-alignment",
+  "page": "sfx-align",
+  "description": "蓄力与命中一起对到光标",
+  "order": 20,
+  "iconPath": "M12 3v18 M4 6h7q1 0 1 1v2q0 1-1 1H4q-1 0-1-1V7q0-1 1-1z M13 14h7q1 0 1 1v2q0 1-1 1h-7q-1 0-1-1v-2q0-1 1-1z"
+}

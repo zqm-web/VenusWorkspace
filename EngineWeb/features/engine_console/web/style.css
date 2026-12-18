@@ -1,0 +1,34 @@
+:root { color-scheme:dark; font:15px/1.55 Inter,"Segoe UI","Microsoft YaHei",sans-serif; background:#101619; color:#eef2ed }
+* { box-sizing:border-box }
+body { margin:0 }
+header { border-bottom:1px solid #30383a; padding:15px max(calc((100% - 830px)/2),24px); color:#adb9ba; white-space:nowrap }
+.brand { font-weight:750; color:#edeee6; font-size:17px }
+.divider { color:#657474; margin:0 13px }
+main { max-width:878px; margin:42px auto; padding:0 24px 32px }
+h1 { margin:0 0 22px; font-size:clamp(30px,5vw,46px); letter-spacing:-.045em; line-height:1.2 }
+section { padding:23px 26px; margin-top:16px; border:1px solid #364144; border-radius:12px; background:#192124 }
+.heading,.controls,.path-row { display:flex; align-items:center; gap:10px }
+.heading { justify-content:space-between }
+h2 { margin:0; font-size:18px; font-weight:650 }
+.badge { font-size:13px; padding:3px 10px; color:#bec8c8; background:#2a3538; border-radius:16px }
+.badge.on { background:#213e35; color:#a0e2be }
+.readout { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:21px 0 18px; padding:15px 0; border-block:1px solid #364144 }
+.readout div + div { border-left:1px solid #364144; padding-left:18px }
+.readout span,dt,label { font-size:13px; color:#abb8b7 }
+.readout strong { display:block; font:500 clamp(18px,3vw,28px)/1.5 "IBM Plex Mono",Consolas,monospace; color:#d9eddf }
+p { margin:12px 0 16px; color:#bdc8c7; font-size:14px }
+button,input { font:inherit; border-radius:6px; border:1px solid #4a595a }
+button { background:#283336; color:#edf2ef; padding:8px 16px; cursor:pointer; white-space:nowrap }
+button:hover:enabled { border-color:#a1d8b6 }
+button.primary { color:#10251a; background:#9cddb1; font-weight:700; border-color:#9cddb1 }
+button:disabled { opacity:.48; cursor:default }
+input { width:100%; min-width:0; background:#12191c; padding:10px; color:#e6ebe5; font:14px/1.5 "IBM Plex Mono",Consolas,monospace }
+:focus-visible { outline:2px solid #a6e6ba; outline-offset:2px }
+.path-row { margin-top:5px }
+dl { display:grid; grid-template-columns:max-content 1fr; gap:6px 15px; margin:14px 0 0 }
+dd { margin:0; overflow-wrap:anywhere; font:13px/1.6 "IBM Plex Mono",Consolas,monospace; color:#cfdad6 }
+output { display:block; color:#a3debc; font-size:14px }
+output:not(:empty) { margin-top:13px }
+output.error { color:#ffb6a6 }
+[hidden] { display:none }
+@media(max-width:550px) { main { margin:24px auto; padding-inline:14px } section { padding:17px 14px } .controls,.path-row { flex-wrap:wrap } .controls button { padding:8px 10px } }

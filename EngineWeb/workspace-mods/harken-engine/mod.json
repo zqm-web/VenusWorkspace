@@ -1,0 +1,10 @@
+{
+  "id": "harken-engine",
+  "name": "Harken 引擎",
+  "kind": "tool",
+  "parent": "engine",
+  "page": "harken-engine",
+  "description": "接入、试听和切换引擎版本",
+  "localFrames": true,
+  "order": 10
+}

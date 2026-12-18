@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venus SKI</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tools/marker-naming.css">
+<link rel="stylesheet" href="tools/skill-clock.css">
+</head>
+
+<!-- Invisible top-edge resize overlay. WebView2 child HWND covers the client area,
+     so the parent's WM_NCHITTEST HTTOP is never reached. We replicate the resize
+     gesture from JS: mousedown → postMessage → C++ posts WM_NCLBUTTONDOWN(HTTOP). -->
+<div id="resize-top-overlay" style="position:fixed;top:0;left:0;right:0;height:6px;z-index:9999;cursor:n-resize"></div>
+
+<div id="main">
+  <!-- Custom titlebar (replaces Win32 caption) -->
+  <div class="titlebar" id="titlebar">
+    <div class="tb-logo">V</div>
+    <div class="tb-title">Venus SKI</div>
+    <div class="hd-status"><div class="hd-dot"></div><span>已连接</span></div>
+    <div class="tb-btn" id="tb-pin" onclick="toggleTopmost()" title="固定置顶">&#128204;</div>
+    <div class="tb-btn" id="hd-log"  onclick="toggleLogPanel()"  title="执行日志">&#9776;</div>
+    <div class="tb-btn" id="hd-proj" onclick="toggleProjPanel()" title="工程状态">&#127897;</div>
+    <div class="tb-btn" onclick="switchTab('settings')" title="设置">&#9881;</div>
+    <div class="tb-btn tb-min" onclick="wndMinimize()" title="最小化">&#8722;</div>
+    <div class="tb-btn tb-close" onclick="wndClose()" title="关闭">&#10005;</div>
+  </div>
+
+  <!-- Tab navigation -->
+  <div class="tab-nav">
+    <div class="tab-btn on" id="tbn-tools"  onclick="switchTab('tools')">工具</div>
+    <div class="tab-btn"    id="tbn-agent"  onclick="switchTab('agent')">&#129302; Agent</div>
+    <div class="tab-btn"    id="tbn-venus"  onclick="switchTab('venus')">Venus 能力</div>
+    <div class="tab-btn"    id="tbn-nuendo" onclick="switchTab('nuendo')">Nuendo 指令</div>
+    <div class="tab-btn"    id="tbn-ple"    onclick="switchTab('ple')">&#127919; PLE</div>
+  </div>
+
+  <!-- Tab: Tools (primary workspace). Each .tool-view is one tool; the library
+       on the left is generated from the data-* attributes of these sections. -->
+  <div class="tabp on" id="tabp-tools">
+    <div class="tw">
+      <button class="tw-switch" id="tool-switch" type="button" aria-expanded="false" aria-controls="tool-nav" onclick="toggleToolNav()">
+        <span class="tw-item-ic" id="tool-switch-ic"></span>
+        <span class="tw-switch-name" id="tool-switch-name">选择工具</span>
+        <span class="tw-switch-meta">切换工具</span>
+        <svg class="tw-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+
+      <aside class="tw-nav" id="tool-nav" aria-label="工具库">
+        <div class="tw-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <input id="tool-search" type="search" placeholder="搜索工具" autocomplete="off" aria-label="搜索工具"
+                 oninput="filterTools(this.value)" onkeydown="toolSearchKey(event)">
+        </div>
+        <div class="tw-nav-list" id="tool-nav-list"></div>
+      </aside>
+
+      <div class="tw-main">
+        <div class="tw-stage" id="tool-stage">
+
+          <section class="tool-view" id="sheet-naming-card" data-tool="sheet-naming" data-cat="batch"
+                   data-name="飞书原表命名" data-desc="在飞书原表里编辑需求、点选样本并给循环标记命名"
+                   data-keywords="feishu sheet 飞书 原表 样本 标记 命名">
+            <header class="sheet-naming-toolbar">
+              <div id="sheet-naming-settings">
+              <details id="marker-naming-settings" class="mn-settings"><summary><span id="marker-naming-account">连接飞书需求表</span> · 表格与连接设置</summary>
+                <label class="mn-field">需求表链接<input id="marker-naming-url" type="url" spellcheck="false" placeholder="粘贴飞书工作表链接"></label>
+                <details><summary>应用配置</summary><div class="mn-fields">
+                  <label>App ID<input id="marker-naming-app" autocomplete="off" spellcheck="false" placeholder="cli_…"></label>
+                  <label>App Secret<input id="marker-naming-secret" type="password" autocomplete="new-password" placeholder="本机已配置时留空"></label>
+                </div></details>
+                <div class="mn-actions"><button class="tv-btn" id="marker-naming-connect" type="button">登录并读取</button><button class="tv-btn ghost" id="marker-naming-cancel-login" type="button" hidden>取消登录</button><button class="tv-btn ghost" id="marker-naming-logout" type="button">退出账号</button></div>
+              </details>
+              </div>
+              <strong id="sheet-naming-source">点选原表中的样本名称</strong>
+              <div id="sheet-naming-message"><div id="marker-naming-status" role="status" aria-live="polite">读取需求后，在右侧选择循环标记。</div></div>
+              <div id="sheet-naming-bar"><label id="marker-naming-quantity" class="mn-quantity" hidden><input id="marker-naming-count-ack" type="checkbox"><span id="marker-naming-quantity-text"></span></label><button class="tv-btn primary" id="marker-naming-execute" type="button">命名并关联</button><button class="tv-btn ghost" id="marker-naming-retry" type="button">重试未完成项</button></div>
+            </header>
+            <iframe id="sheet-naming-frame" title="飞书原表" referrerpolicy="no-referrer"
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"></iframe>
+          </section>
+
+          <section class="tool-view" id="skill-clock-card" data-tool="skill-clock" data-cat="edit"
+                   data-name="Unity 技能播放同步" data-desc="同步技能编辑器或表现编辑器的轨道预览" data-keywords="Unity 技能 表现编辑器 轨道预览 时钟 标记 时间选区 同步播放">
+            <div class="clock-shell">
+              <header class="clock-heading"><h2>Unity 播放同步</h2><small data-clock="project"></small></header>
+              <fieldset data-clock="controls" class="clock-controls">
+                <div class="clock-target" role="group" aria-label="预览目标">
+                  <button type="button" data-clock="targetSkill" aria-pressed="true">技能编辑器</button>
+                  <button type="button" data-clock="targetShow" aria-pressed="false">表现编辑器 · 轨道预览</button>
+                </div>
+                <section class="clock-picked" data-clock="pickedBox" hidden>
+                  <span class="clock-caption">Nuendo 选中的循环标记</span>
+                  <strong data-clock="pickedName"></strong><span data-clock="pickedOwner"></span>
+                  <button type="button" data-clock="openPicked">切到 Unity 技能</button>
+                  <button type="button" data-clock="linkPicked">关联当前技能</button>
+                </section>
+                <div class="clock-picker" data-clock="picker">
+                  <span class="clock-caption" data-clock="skillLabel" id="clock-skill-label">当前技能</span>
+                  <button type="button" class="clock-skill" data-clock="skill" aria-expanded="false" aria-controls="clock-picker-menu" aria-labelledby="clock-skill-label clock-skill-title">
+                    <strong id="clock-skill-title" data-clock="skillTitle">读取技能中…</strong><small data-clock="skillNumber"></small><i aria-hidden="true"></i>
+                  </button>
+                  <div class="clock-picker-menu" id="clock-picker-menu" data-clock="menu" hidden>
+                    <input type="search" data-clock="search" role="combobox" aria-label="按技能名称或编号搜索" aria-controls="clock-skill-list" aria-expanded="true" aria-autocomplete="list" placeholder="搜索技能名称或编号" autocomplete="off">
+                    <div id="clock-skill-list" class="clock-options" role="listbox" data-clock="options" aria-labelledby="clock-skill-label"></div>
+                    <small data-clock="noResults" role="status" hidden>没有匹配的技能</small>
+                  </div>
+                </div>
+                <div class="clock-follow" data-clock="followBar">
+                  <div><strong>跟随 Nuendo</strong><p data-clock="followHint" id="clock-follow-hint"></p></div>
+                  <button type="button" role="switch" aria-label="跟随 Nuendo" aria-describedby="clock-follow-hint" aria-checked="false" data-clock="follow" disabled><span data-clock="followLabel">关闭</span><i aria-hidden="true"></i></button>
+                  <div data-clock="time" class="clock-times" hidden>
+                    <span>Nuendo <b data-clock="nuendoTime"></b></span><i aria-hidden="true">→</i><span>Unity <b data-clock="unityTime"></b></span>
+                  </div>
+                  <div class="clock-session-actions" data-clock="sessionActions" hidden>
+                    <button data-clock="useOrigin" hidden>改用所选技能的起点</button>
+                    <span data-clock="loopOwner" hidden></span>
+                    <button data-clock="stopLoop" hidden>停止循环试听</button>
+                  </div>
+                </div>
+                <section class="clock-position" data-clock="position">
+                  <div class="clock-position-head"><strong data-clock="phase">位置待定</strong><span class="clock-owner" data-clock="owner" hidden></span><label data-clock="recordBox" hidden>记录 <select data-clock="record"></select></label></div>
+                  <div class="clock-reading"><span data-clock="readingLabel">同步起点</span>
+                    <div><output data-clock="reading">—</output><small data-clock="unit" hidden>秒</small></div>
+                    <span data-clock="markerName" hidden></span>
+                  </div>
+                  <div class="clock-actions">
+                    <button class="clock-primary" data-clock="quickArchive" aria-describedby="clock-create-hint" disabled>创建循环标记</button>
+                    <button data-clock="origin" disabled>用播放头设为起点</button>
+                    <button data-clock="begin" hidden>自定终点或名称…</button>
+                    <button class="clock-primary" data-clock="loop" hidden>循环试听</button>
+                  </div>
+                  <p class="clock-range-help" id="clock-create-hint" data-clock="rangeHelp" hidden>先在 Nuendo 选中这组声音，标记会使用当前技能名称。</p>
+                  <p class="clock-inline-error" data-clock="archiveError" role="status" hidden></p>
+                  <div class="clock-form" data-clock="form" hidden>
+                    <strong>创建循环标记</strong>
+                    <label>终点（秒）<span class="clock-end"><input data-clock="end" aria-describedby="clock-end-feedback" type="number" min="0" step="any" inputmode="decimal" placeholder="输入秒数"><button data-clock="takeEnd">取播放头</button></span></label>
+                    <small data-clock="validation" id="clock-end-feedback" role="status" hidden></small>
+                    <label>标记名称<input data-clock="name" maxlength="180" autocomplete="off"></label>
+                    <div class="clock-actions"><button class="clock-primary" data-clock="commit">创建并存档</button><button data-clock="cancel">取消</button></div>
+                  </div>
+                  <div class="clock-form" data-clock="repair" hidden>
+                    <label>核对工程中的标记<select data-clock="markerPick"></select></label>
+                    <div class="clock-actions"><button data-clock="repairBind">关联此标记</button><button data-clock="retry">重新核对</button><button data-clock="keep">保留起点</button></div>
+                  </div>
+                </section>
+              </fieldset>
+              <p class="clock-message" data-clock="state" role="status" hidden></p>
+            </div>
+          </section>
+          <section class="tool-view" id="harken-engine-card" data-tool="harken-engine" data-cat="engine"
+                   data-name="Harken 引擎" data-desc="接入、试听和切换引擎版本" data-keywords="Harken Host 引擎 试听 版本 设置">
+            <iframe class="browser-engine-frame" title="Harken 引擎" referrerpolicy="no-referrer"></iframe>
+          </section>
+          <section class="tool-view" id="random-container-card" data-tool="random-container" data-cat="engine"
+                   data-name="随机容器播放器" data-desc="从 Nuendo 导入声音，按 Wwise 随机容器模式实时试听"
+                   data-keywords="Harken Wwise 随机 容器 Random Container 播放 试听 淡入淡出 Crossfade Delay Trigger Rate Sample Accurate 音高 音量">
+            <iframe class="browser-engine-frame" title="随机容器播放器" referrerpolicy="no-referrer"></iframe>
+          </section>
+          <section class="tool-view" id="xy-performance-card" data-tool="xy-performance" data-cat="engine"
+                   data-name="XY 演奏器" data-desc="按住演奏，拖动改变音高、滤波和音量" data-keywords="Harken XY 循环 变速 选区 映射 演奏">
+            <iframe class="browser-engine-frame" title="XY 演奏器" referrerpolicy="no-referrer"></iframe>
+          </section>
+          <div id="workbench-connector" hidden>
+            <div id="prolayer-status" class="tv-body" hidden><span role="status"></span>
+              <button class="tv-btn" type="button" hidden>重新连接</button></div>
+            <iframe class="browser-engine-frame" title="Harken 工作台" referrerpolicy="no-referrer"></iframe>
+          </div>
+          <section class="tool-view" id="sound-design-card" data-tool="sound-design" data-cat="edit"
+                   data-name="声音设计草图" data-desc="写下需求和听感，画出整体与分层的能量曲线，交给 AI 选样"
+                   data-keywords="声音设计 草图 包络 曲线 绘制 画 需求 听感 分层 选样 SoundDesignKit">
+            <iframe class="browser-engine-frame" title="声音设计草图" referrerpolicy="no-referrer"></iframe>
+          </section>
+          <section class="tool-view" id="harken-arrangement-card" data-tool="harken-arrangement" data-cat="batch"
+                   data-name="Harken 导入编排" data-desc="编排标记去向，导出后自动写入 Harken"
+                   data-keywords="harken game audio connect gac random sound 标记 缩混 导出 随机 容器">
+            <div id="harken-frame-status" role="status" class="tv-body" style="flex:0 0 auto">正在连接接收程序…</div>
+            <iframe id="harken-frame" title="Harken 导入编排" referrerpolicy="no-referrer" hidden
+                    style="width:100%;height:calc(100vh - 165px);min-height:280px;border:0"></iframe>
+          </section>
+          <section class="tool-view" id="studio-web-card" data-tool="studio-web" data-cat="edit"
+                   data-name="Harken Studio Web" data-desc="编辑 Harken 工程对象、属性和播放事件" data-keywords="Harken Studio Web 工程 编辑 属性">
+            <div id="studio-web-status" class="tv-body" role="status">正在连接工程编辑器…</div>
+            <iframe title="Harken Studio Web" referrerpolicy="no-referrer" hidden style="width:100%;height:calc(100vh - 165px);min-height:280px;border:0"></iframe>
+          </section>
+          <section class="tool-view" id="node-align-card" data-tool="node-align" data-cat="align"
+                   data-name="Event 节点对齐" data-desc="对到参考点或时间线节点"
+                   data-keywords="node align waveform peak onset cursor start end 波形 峰值 瞬态 参考 光标 时间线 开头 结尾">
+            <header class="tv-head">
+              <div class="tv-title"><h2>Event 节点对齐</h2><span class="tv-cat">对齐</span></div>
+              <p class="tv-desc">先定一个时间节点（参考 Event 上的点，或时间线上的固定位置），再把选中 Event 的开头、结尾，或它自己的瞬态／峰值对到它。</p>
+            </header>
+            <div class="tv-body">
+              <section class="tv-step" data-step="reference">
+                <div class="tv-step-hd"><span class="tv-num">1</span><h3>确定时间节点</h3></div>
+                <div class="tv-step-bd">
+                  <div class="tv-seg" id="node-align-dest" role="radiogroup" aria-label="时间节点的来源">
+                    <label><input type="radio" name="node-align-dest" value="reference" checked><span>参考 Event 上的点</span></label>
+                    <label><input type="radio" name="node-align-dest" value="timeline"><span>时间线位置</span></label>
+                  </div>
+                  <div class="tv-ref" id="node-align-ref-pane">
+                    <div class="tv-ref-info">
+                      <div id="node-align-reference" class="tv-ref-name">尚未记录参考</div>
+                      <div id="node-align-detail" class="tv-hint"></div>
+                    </div>
+                    <button class="tv-btn" id="node-align-remember" type="button">记住选中的 Event</button>
+                  </div>
+                  <div class="tv-time" id="node-align-time-pane" hidden>
+                    <p class="tv-hint">时间线节点是一个固定的工程时间，不属于任何 Event；之后移动、删除 Event 或移动光标都不会改变它。</p>
+                    <div class="tv-point">
+                      <label class="tv-field" for="node-align-time">
+                        <span class="tv-label">节点的工程时间</span>
+                        <span class="tv-unit"><input id="node-align-time" type="number" step="0.000001" min="0" placeholder="读取光标或直接输入"><span>秒</span></span>
+                      </label>
+                      <button class="tv-btn" id="node-align-capture" type="button">读取光标位置</button>
+                      <div id="node-align-time-readout" class="tv-readout">尚未设置</div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="tv-step" data-step="point" id="node-align-point-step">
+                <div class="tv-step-hd"><span class="tv-num">2</span><h3>选择对齐点</h3>
+                  <div class="tv-seg tv-plot-switch" id="node-align-view" role="radiogroup" aria-label="视图">
+                    <label><input type="radio" name="node-align-view" value="wave" checked><span>波形</span></label>
+                    <label><input type="radio" name="node-align-view" value="mel"><span>梅尔频谱</span></label>
+                  </div>
+                </div>
+                <div class="tv-step-bd">
+                  <div class="tv-bar">
+                    <div class="tv-seg" id="node-align-mode" role="radiogroup" aria-label="选点方式">
+                      <label><input type="radio" name="node-align-mode" value="manual" checked><span>手动</span></label>
+                      <label><input type="radio" name="node-align-mode" value="peaks"><span><i class="tv-dot peaks"></i>吸附峰值</span></label>
+                      <label><input type="radio" name="node-align-mode" value="onsets"><span><i class="tv-dot onsets"></i>吸附瞬态</span></label>
+                    </div>
+                    <div class="tv-wave-actions">
+                      <button id="node-align-fit" class="tv-btn ghost" type="button">显示全段</button>
+                      <button id="node-align-rms" class="tv-btn ghost" type="button" aria-pressed="false" title="显示用于节点分析的 RMS 能量曲线">RMS</button>
+                      <button id="node-align-flux" class="tv-btn ghost" type="button" aria-pressed="false" title="显示频谱变化强度；橙色，按全段统一归一化">谱变化</button>
+                    </div>
+                  </div>
+                  <div class="tv-wave-wrap">
+                    <canvas id="node-align-wave" class="tv-wave" tabindex="0" aria-label="参考音频波形。点击选点，滚轮缩放，左右方向键微调一个采样。"></canvas>
+                    <span id="node-align-loading" class="tv-wave-loading" hidden>正在读取更细的波形…</span>
+                  </div>
+                  <div class="tv-wave-notes">
+                    <span id="node-align-range" class="tv-hint"></span>
+                    <span class="tv-hint">点击选点（附近候选自动吸附）· Alt＋点击自由选点 · 滚轮缩放 · ← → 微调 1 采样（Shift 为 100）</span>
+                  </div>
+                  <div class="tv-point">
+                    <label class="tv-field" for="node-align-point">
+                      <span class="tv-label">节点距 Event 开头</span>
+                      <span class="tv-unit"><input id="node-align-point" type="number" step="0.000001" min="0" placeholder="点击图中选点"><span>秒</span></span>
+                    </label>
+                    <div class="tv-edges" role="group" aria-label="把节点放到 Event 的边界">
+                      <button id="node-align-edge-start" class="tv-btn ghost" type="button" title="把节点放在参考 Event 的开头（0 秒）">Event 开头</button>
+                      <button id="node-align-edge-end" class="tv-btn ghost" type="button" title="把节点放在参考 Event 的结尾（等于 Event 长度）">Event 结尾</button>
+                    </div>
+                    <div id="node-align-target-time" class="tv-readout">尚未选点</div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="tv-step" data-step="target">
+                <div class="tv-step-hd"><span class="tv-num" id="node-align-target-num">3</span><h3>回 Nuendo 选中目标</h3></div>
+                <div class="tv-step-bd">
+                  <div class="tv-inline">
+                    <span class="tv-label">目标用哪个位置对到节点</span>
+                    <div class="tv-seg" id="node-align-anchor" role="radiogroup" aria-label="目标用哪个位置对到节点">
+                      <label><input type="radio" name="node-align-anchor" value="start" checked><span>开头</span></label>
+                      <label><input type="radio" name="node-align-anchor" value="end"><span>结尾</span></label>
+                      <label><input type="radio" name="node-align-anchor" value="onsets"><span><i class="tv-dot onsets"></i>瞬态</span></label>
+                      <label><input type="radio" name="node-align-anchor" value="peaks"><span><i class="tv-dot peaks"></i>峰值</span></label>
+                    </div>
+                  </div>
+                  <div class="tv-options" id="node-align-layout" role="radiogroup" aria-label="对齐方式">
+                    <label class="tv-option"><input type="radio" name="node-align-layout" value="individual" checked>
+                      <span><b>逐个对齐</b><small id="node-align-individual-hint">每个目标的开头都对齐到节点</small></span></label>
+                    <label class="tv-option"><input type="radio" name="node-align-layout" value="group">
+                      <span><b>整组平移</b><small id="node-align-group-hint">保持相对布局，以最早的开头对齐节点</small></span></label>
+                  </div>
+                  <div id="node-align-summary" class="tv-summary"></div>
+                </div>
+              </section>
+            </div>
+            <footer class="tv-foot">
+              <div id="node-align-status" class="tc2-status">先选一个参考音频 Event。</div>
+              <div class="tv-actions">
+                <button id="node-align-cancel" class="tv-btn ghost" type="button" disabled>取消操作</button>
+                <button id="node-align-align" class="tv-btn primary" type="button" disabled>对齐选中的目标</button>
+              </div>
+            </footer>
+          </section>
+
+          <!-- Sound effect combo alignment -->
+          <section class="tool-view" data-tool="sfx-align" data-cat="align"
+                   data-name="音效组合对齐" data-desc="蓄力与命中一起对到光标"
+                   data-keywords="sfx charge hit impact buildup cursor 蓄力 命中 光标">
+            <header class="tv-head">
+              <div class="tv-title"><h2>音效组合对齐</h2><span class="tv-cat">对齐</span></div>
+              <p class="tv-desc">把选中的蓄力音效的结尾、命中音效的开头，一起对到 Nuendo 光标位置。</p>
+              <p class="tv-note">以执行那一刻的光标位置为准；执行后 Nuendo 的选择会停在最后移动的 Event 上。</p>
+            </header>
+            <div class="tv-body">
+              <section class="tv-step">
+                <div class="tv-step-hd"><span class="tv-num">1</span><h3>选中 Event，定位光标</h3></div>
+                <div class="tv-step-bd">
+                  <div class="tc2-diag">
+                    <div class="tc2-ds pre">
+                      <div class="tc2-dtag">蓄力 · 结尾对齐光标</div>
+                      <div class="tc2-pill none" id="tc2-pre-pill"><span class="tc2-pname">无蓄力事件</span></div>
+                    </div>
+                    <div class="tc2-dcur" id="tc2-cursor" data-time=""></div>
+                    <div class="tc2-ds hit">
+                      <div class="tc2-dtag">命中 · 开头对齐光标</div>
+                      <div class="tc2-pill none" id="tc2-hit-pill"><span class="tc2-pname">无命中事件</span></div>
+                    </div>
+                  </div>
+                  <div class="tv-bar">
+                    <span id="tc2-align-count" class="tv-hint">在 Nuendo 中选中蓄力和命中 Event，并把光标放到命中点</span>
+                    <button id="tc2-align-preview" class="tv-btn ghost" type="button" onclick="previewAlignSelection()">读取当前选择</button>
+                  </div>
+                </div>
+              </section>
+              <section class="tv-step">
+                <div class="tv-step-hd"><span class="tv-num">2</span><h3>区分蓄力与命中</h3></div>
+                <div class="tv-step-bd">
+                  <div class="tv-grid2">
+                    <label class="tv-field" for="tc2-charge-kw"><span class="tv-label">蓄力关键词</span>
+                      <input id="tc2-charge-kw" type="text" value="蓄力, charge, buildup, pre" oninput="_refreshToolDiagram()"></label>
+                    <label class="tv-field" for="tc2-hit-kw"><span class="tv-label">命中关键词</span>
+                      <input id="tc2-hit-kw" type="text" value="命中, hit, impact" oninput="_refreshToolDiagram()"></label>
+                  </div>
+                  <p class="tv-hint">用逗号分隔，按 Event 名称匹配，不区分大小写。两组都匹配时按蓄力处理。</p>
+                </div>
+              </section>
+            </div>
+            <footer class="tv-foot">
+              <div class="tc2-status" id="tc2-align-status">请先在 Nuendo 中选中事件</div>
+              <div class="tv-actions">
+                <button class="tv-btn primary" id="tc2-align-exec" type="button" onclick="alignSoundEffects()">对齐选中的 Event</button>
+              </div>
+            </footer>
+          </section>
+
+          <!-- Eased distribution -->
+          <section class="tool-view" data-tool="distribute" data-cat="align"
+                   data-name="缓动分布" data-desc="首尾不动，中间按曲线排布"
+                   data-keywords="distribute ease curve spacing 曲线 间距 排布 加速 减速">
+            <header class="tv-head">
+              <div class="tv-title"><h2>缓动分布</h2><span class="tv-cat">对齐</span></div>
+              <p class="tv-desc">保持最早和最晚的两个 Event 不动，把它们之间的 Event 按曲线重新排布开头位置。</p>
+              <p class="tv-note">执行时会移动 Nuendo 光标，并改变当前选择。</p>
+            </header>
+            <div class="tv-body">
+              <section class="tv-step">
+                <div class="tv-step-hd"><span class="tv-num">1</span><h3>选择曲线</h3></div>
+                <div class="tv-step-bd">
+                  <div class="tv-curves" id="tc2-dist-curves" role="radiogroup" aria-label="曲线类型"></div>
+                  <div class="tv-dist">
+                    <div class="tv-bar">
+                      <span class="tv-label">排布示意（以 7 个 Event 为例）</span>
+                      <span class="tv-hint"><i class="tv-dist-key anchor"></i>首尾不动　<i class="tv-dist-key"></i>被移动</span>
+                    </div>
+                    <div class="tv-dist-track" id="tc2-dist-preview" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </section>
+              <section class="tv-step">
+                <div class="tv-step-hd"><span class="tv-num">2</span><h3>限定范围（可选）</h3></div>
+                <div class="tv-step-bd">
+                  <label class="tv-field" for="tc2-dist-kw"><span class="tv-label">名称关键词</span>
+                    <input id="tc2-dist-kw" type="text" placeholder="留空 = 全部选中的 Event"></label>
+                  <p class="tv-hint">用逗号分隔。至少需要选中 3 个 Event。</p>
+                </div>
+              </section>
+            </div>
+            <footer class="tv-foot">
+              <div class="tc2-status" id="tc2-dist-status">选中 3+ 事件后执行（首尾为锚点）</div>
+              <div class="tv-actions">
+                <button class="tv-btn primary" id="tc2-dist-exec" type="button" onclick="distributeEvents()">分布选中的 Event</button>
+              </div>
+            </footer>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Agent -->
+  <div class="tabp" id="tabp-agent">
+    <div class="chat" id="chat">
+      <div class="msg a">
+        <div class="bubble">你好，我是 Venus Agent。描述你想在 Nuendo 中完成的任务，或切换到「Venus 能力」手动执行。</div>
+        <div class="msg-t" id="init-time"></div>
+      </div>
+    </div>
+    <div class="inp-wrap">
+      <textarea class="inp" id="agent-inp" rows="1" placeholder="描述任务，Agent 自动选择能力..." onkeydown="handleKey(event)"></textarea>
+      <div class="send-btn" id="send-btn" onclick="sendAgent()">&#8593;</div>
+      <div class="send-btn" id="stop-btn" onclick="stopAgent()" style="display:none;background:#8b0000;font-size:14px;">&#9632;</div>
+    </div>
+    <div class="api-bar">
+      <span style="font-size:12px;color:#555">&#128273;</span>
+      <select id="api-provider" style="background:#202020;border:1px solid #2e2e2e;border-radius:3px;padding:3px 6px;color:#777;font-size:10px;outline:none;flex-shrink:0;cursor:pointer" onchange="onProviderChange()">
+        <option value="anthropic">Claude</option>
+        <option value="openai">OpenAI</option>
+        <option value="gemini">Gemini</option>
+        <option value="custom">自定义</option>
+      </select>
+      <input class="api-bar-input" type="password" id="api-key" placeholder="粘贴 API Key..." oninput="onKeyInput()">
+      <div class="api-tag off" id="api-tag">未配置</div>
+    </div>
+    <div style="padding:4px 10px;background:#141414;border-top:1px solid #0d0d0d;display:flex;justify-content:flex-end;flex-shrink:0">
+      <div style="font-size:10px;color:#555;cursor:pointer;padding:2px 7px;border:1px solid #252525;border-radius:3px;white-space:nowrap" onclick="newConversation()" title="清除对话历史">&#10010; 新对话</div>
+    </div>
+  </div>
+
+  <!-- Tab: Capability (Venus 能力 / Nuendo 指令, mode-switched) -->
+  <div class="tabp" id="tabp-cap">
+    <div class="search-row">
+      <input class="search-input" id="search-inp" placeholder="搜索能力名称或描述..." oninput="filterCaps(this.value)" style="flex:1">
+    </div>
+    <div class="cat-chips" id="cat-chips"></div>
+    <div class="legend" id="stab-legend">
+      <div class="legend-item"><span class="stab z">零RVA</span>字符串路由，最稳定</div>
+      <div class="legend-item"><span class="stab g">GCommand</span>原生指令</div>
+      <div class="legend-item"><span class="stab o">偏移</span>硬编码偏移，升级需迁移</div>
+      <div class="legend-item"><span class="stab r">RVA</span>函数地址，最脆弱</div>
+      <div class="legend-item"><span class="stab h">ADR HTTP</span>独立HTTP服务</div>
+      <div class="legend-item"><span class="stab c">Entry C</span>CmClass路径</div>
+      <div class="legend-item"><span class="stab d">诊断</span>调试专用</div>
+    </div>
+    <div class="cap-list" id="cap-list"></div>
+    <div class="qe">
+      <span class="qe-label" id="qe-cap">Transport Info</span>
+      <div class="qe-btn" onclick="runQE()">&#9654; 执行</div>
+    </div>
+    <div class="param-form" id="param-form"></div>
+    <div class="qe-result pending" id="qe-result">选择能力后点击执行...</div>
+  </div>
+
+  <!-- Tab: PLE (Project Logical Editor) -->
+  <div class="tabp" id="tabp-ple">
+
+    <!-- Filter section -->
+    <div class="ple-sec-bar">
+      <span class="ple-sec-title">事件目标过滤器</span>
+      <div class="ple-sec-btns">
+        <div class="ple-sec-btn" onclick="pleAddFilter()">插入</div>
+        <div class="ple-sec-btn" onclick="pleDeleteFilter()">移除</div>
+      </div>
+    </div>
+    <div class="ple-tbl-wrap">
+      <table class="ple-tbl" id="ple-filter-table">
+        <colgroup>
+          <col style="width:22px"><col style="width:126px"><col style="width:110px">
+          <col><col style="width:72px"><col style="width:22px"><col style="width:44px">
+        </colgroup>
+        <thead>
+          <tr class="ple-thead">
+            <th>(</th><th>过滤目标</th><th>条件</th>
+            <th>参数 1</th><th>参数 2</th><th>)</th><th>Bool</th>
+          </tr>
+        </thead>
+        <tbody id="ple-filter-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Action section (transform mode only) -->
+    <div class="ple-sec-bar" id="ple-action-bar">
+      <span class="ple-sec-title">事件转换器执行</span>
+      <div class="ple-sec-btns">
+        <div class="ple-sec-btn" onclick="pleAddAction()">插入</div>
+        <div class="ple-sec-btn" onclick="pleDeleteAction()">移除</div>
+      </div>
+    </div>
+    <div class="ple-tbl-wrap" id="ple-action-wrap">
+      <table class="ple-tbl" id="ple-action-table">
+        <colgroup><col style="width:120px"><col style="width:150px"><col><col style="width:80px"></colgroup>
+        <thead>
+          <tr class="ple-thead">
+            <th>执行对象</th><th>操作</th><th>参数 1</th><th>参数 2</th>
+          </tr>
+        </thead>
+        <tbody id="ple-action-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Pre/Post commands -->
+    <div class="ple-cmd-hd" onclick="pleCmdToggle()">
+      <span id="ple-cmd-arrow">&#9660;</span> 前/后 命令
+    </div>
+    <div id="ple-cmd-body" class="ple-cmd-body">
+      <div class="ple-cmd-cols">
+        <div class="ple-cmd-col">
+          <div class="ple-cmd-col-hd">前期处理命令</div>
+          <div id="ple-pre-slots" class="ple-cmd-slots"></div>
+        </div>
+        <div class="ple-cmd-col">
+          <div class="ple-cmd-col-hd">后期处理命令</div>
+          <div id="ple-post-slots" class="ple-cmd-slots"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="ple-bottom-bar">
+      <span class="ple-bottom-hint">对所有匹配过滤条件的时间执行动作</span>
+      <div class="ple-bottom-right">
+        <select id="ple-process" onchange="pleProcessChange()">
+          <option value="select">选择</option>
+          <option value="transform">转换</option>
+          <option value="delete">删除</option>
+          <option value="deselect">取消选择</option>
+        </select>
+        <div class="ple-apply-btn" onclick="pleRun()">应用</div>
+        <div class="ple-save-btn2" onclick="pleSaveDialog()" title="保存预设">&#128190;</div>
+      </div>
+    </div>
+
+    <div class="ple-result" id="ple-result" style="display:none"></div>
+  </div>
+
+  <!-- Tab: Settings (inline, replaces overlay) -->
+  <div class="tabp" id="tabp-settings">
+    <div class="sp-tabs">
+      <div class="sp-tab active" onclick="spTab(this,'api')">API 设置</div>
+      <div class="sp-tab" onclick="spTab(this,'sys')">系统</div>
+    </div>
+    <div class="sp-body">
+      <div id="tab-api">
+        <div class="card">
+          <div class="card-title">&#129302; AI Provider</div>
+          <div class="field">
+            <label>Provider</label>
+            <select id="sp-provider" onchange="spProviderChange()">
+              <option value="anthropic">Anthropic Claude</option>
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="custom">自定义（兼容 OpenAI）</option>
+            </select>
+          </div>
+          <div class="field" id="sp-endpoint-field" style="display:none">
+            <label>API 端点 URL</label>
+            <input type="text" id="sp-endpoint" placeholder="http://localhost:11434/v1/chat/completions">
+            <div class="hint">Ollama / LM Studio / 任何 OpenAI 兼容服务的完整 URL。</div>
+          </div>
+          <div class="field">
+            <label>API Key <span id="sp-keyhint" style="color:#555;font-weight:normal;text-transform:none;letter-spacing:0;font-size:10px"></span></label>
+            <input type="password" id="sp-apikey" placeholder="API Key">
+            <div class="hint">仅存储在本地 localStorage，不上传。</div>
+          </div>
+          <div class="row">
+            <div class="field"><label>预设模型</label>
+              <select id="sp-model"></select>
+            </div>
+            <div class="field"><label>自定义模型名</label>
+              <input type="text" id="sp-model-custom" placeholder="留空则用预设">
+            </div>
+          </div>
+          <div class="field"><label>Max Tokens</label>
+            <input type="number" id="sp-tokens" value="4096" min="256" max="32768">
+          </div>
+          <div class="field">
+            <label>System Prompt</label>
+            <textarea id="sp-sysprompt">你是 Venus Agent，负责控制 Nuendo DAW。你可以调用 IPC 能力来读写混音器、轨道、标记、工程等。当用户描述音频制作任务时，选择合适的能力完成它。</textarea>
+          </div>
+          <div class="btn-row">
+            <div class="btn pri" onclick="saveSettings()">保存</div>
+            <div class="btn sec" onclick="testConn()">测试 IPC</div>
+            <div class="btn dan" onclick="clearKey()">清除 Key</div>
+          </div>
+        </div>
+      </div>
+      <div id="tab-sys" style="display:none">
+        <div class="card">
+          <div class="card-title">&#127761; 窗口效果</div>
+          <!-- Visual presets -->
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px">
+            <div id="preset-btn-default" class="btn sec" onclick="applyPreset('default')"
+                 style="font-size:10px;padding:3px 11px;border-radius:10px">不透明</div>
+            <div id="preset-btn-light"   class="btn sec" onclick="applyPreset('light')"
+                 style="font-size:10px;padding:3px 11px;border-radius:10px">轻透明</div>
+            <div id="preset-btn-frosted" class="btn sec" onclick="applyPreset('frosted')"
+                 style="font-size:10px;padding:3px 11px;border-radius:10px">磨砂玻璃</div>
+            <div id="preset-btn-deep"    class="btn sec" onclick="applyPreset('deep')"
+                 style="font-size:10px;padding:3px 11px;border-radius:10px">深度沉浸</div>
+            <div id="preset-btn-night"   class="btn sec" onclick="applyPreset('night')"
+                 style="font-size:10px;padding:3px 11px;border-radius:10px">暗室增强</div>
+          </div>
+          <div class="field">
+            <label>窗口透明度</label>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+              <input type="range" id="opacity-slider" min="0" max="85" value="0"
+                     style="flex:1;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                     oninput="setWindowAlpha(this.value);_clearPreset()">
+              <span id="opacity-val" style="color:#7ac8ff;font-size:11px;width:38px;text-align:right">不透明</span>
+            </div>
+            <div class="hint">向右拖动可透过面板看到 Nuendo 内容。最大 85%。</div>
+          </div>
+          <div class="field">
+            <label>背景模糊 <span id="blur-val" style="color:#7ac8ff;font-size:10px;font-weight:normal;text-transform:none;letter-spacing:0">关</span></label>
+            <input type="range" id="blur-slider" min="0" max="20" step="0.5" value="0"
+                   style="width:100%;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                   oninput="setBlur(this.value);_clearPreset()">
+            <div class="hint">磨砂玻璃效果——模糊透过面板显示的 Nuendo 内容（配合透明度使用）。</div>
+          </div>
+          <div class="field">
+            <label>面板背景不透明度 <span id="bg-alpha-val" style="color:#7ac8ff;font-size:10px;font-weight:normal;text-transform:none;letter-spacing:0">100%</span></label>
+            <input type="range" id="bg-alpha-slider" min="0" max="100" step="1" value="100"
+                   style="width:100%;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                   oninput="setPanelBgAlpha(this.value);_clearPreset()">
+            <div class="hint">降低深色面板背景的不透明度，露出背后的模糊效果（配合背景模糊使用）。</div>
+          </div>
+          <div style="height:1px;background:#2a2a2a;margin:6px 0"></div>
+          <div class="field">
+            <label>内容亮度补偿 <span id="boost-br-val" style="color:#7ac8ff;font-size:10px;font-weight:normal;text-transform:none;letter-spacing:0">0.90</span></label>
+            <input type="range" id="boost-br" min="0" max="500" value="90"
+                   style="width:100%;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                   oninput="onBoostChange();_clearPreset()">
+            <div class="hint">透明时内容的亮度提升幅度（0=不补偿，5.00=极限提亮）。</div>
+          </div>
+          <div class="field">
+            <label>内容对比度补偿 <span id="boost-ct-val" style="color:#7ac8ff;font-size:10px;font-weight:normal;text-transform:none;letter-spacing:0">0.35</span></label>
+            <input type="range" id="boost-ct" min="0" max="300" value="35"
+                   style="width:100%;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                   oninput="onBoostChange();_clearPreset()">
+            <div class="hint">透明时内容的对比度提升幅度（0=不补偿，3.00=极限提对比）。</div>
+          </div>
+          <div class="field">
+            <label>饱和度补偿 <span id="boost-sat-val" style="color:#7ac8ff;font-size:10px;font-weight:normal;text-transform:none;letter-spacing:0">1.00</span></label>
+            <input type="range" id="boost-sat" min="50" max="300" step="5" value="100"
+                   style="width:100%;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                   oninput="onBoostChange();_clearPreset()">
+            <div class="hint">亮度提升后颜色易褪色，增加饱和度还原色彩（1.00=不补偿，3.00=极限饱和）。</div>
+          </div>
+          <div class="field">
+            <label>文字阴影 <span id="tshadow-val" style="color:#7ac8ff;font-size:10px;font-weight:normal;text-transform:none;letter-spacing:0">关</span></label>
+            <input type="range" id="tshadow-slider" min="0" max="10" step="0.5" value="0"
+                   style="width:100%;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                   oninput="setTextShadow(this.value);_clearPreset()">
+            <div class="hint">给文字加深色光晕轮廓，在任何背景上都保持可读性。</div>
+          </div>
+          <div class="field">
+            <label>边框增强 <span id="border-glow-val" style="color:#7ac8ff;font-size:10px;font-weight:normal;text-transform:none;letter-spacing:0">0%</span></label>
+            <input type="range" id="border-glow-slider" min="0" max="100" step="1" value="0"
+                   style="width:100%;-webkit-appearance:none;height:4px;background:#333;border-radius:2px;outline:none"
+                   oninput="setBorderGlow(this.value);_clearPreset()">
+            <div class="hint">透明时边框易消失，增加边框发光使面板结构更清晰。</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">&#9881; 系统配置</div>
+          <div class="field">
+            <label>Key Commands XML 路径</label>
+            <input type="text" id="sp-xmlpath" placeholder="留空使用默认路径（Nuendo 15）">
+            <div class="hint">默认：%APPDATA%\Steinberg\Nuendo 15_64\Key Commands.xml<br>升级 Nuendo 版本后在此修改路径（如 Nuendo 16_64）。修改后点"重新加载指令"生效。</div>
+          </div>
+          <div class="btn-row">
+            <div class="btn pri" onclick="saveSysSettings()">保存</div>
+            <div class="btn sec" onclick="reloadNuendoCmds()">重新加载指令</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Log sidebar -->
+<div id="log-sidebar">
+  <div class="sb-hd">
+    <span class="sb-hd-title">&#9776; 执行日志</span>
+    <span class="sb-hd-btn" onclick="copyAllLogs(this)">复制全部</span>
+    <span class="sb-hd-btn" onclick="clearLog()">清除</span>
+    <span class="sb-hd-btn" onclick="toggleLogPanel()">&#10005;</span>
+  </div>
+  <div class="sb-list" id="sb-list">
+    <div class="sb-empty">暂无执行记录</div>
+  </div>
+  <div class="sb-detail" id="sb-detail">
+    <div class="sb-detail-close">
+      <span style="color:#666;font-size:10px">完整结果</span>
+      <span style="color:#444;font-size:11px;cursor:pointer" onclick="document.getElementById('sb-detail').style.display='none'">&#10005;</span>
+    </div>
+    <textarea class="sb-detail-ta" id="sb-detail-ta" readonly></textarea>
+  </div>
+</div>
+
+<!-- Project sidebar -->
+<div id="proj-sidebar">
+  <div class="sb-hd">
+    <span class="sb-hd-title">&#127897; 工程状态</span>
+    <span class="sb-hd-btn" onclick="refreshProjectPanel()">↻ 刷新</span>
+    <span class="sb-hd-btn" onclick="toggleProjPanel()">✕</span>
+  </div>
+  <input id="proj-search" type="search" aria-label="搜索轨道和事件" placeholder="点击选择 · Ctrl 多选 · Shift 连选" autocomplete="off" oninput="updateProjectSearch()">
+  <div id="proj-note" class="proj-note" role="status" hidden></div>
+  <div class="proj-body" id="proj-body">
+    <div class="proj-empty">暂无数据。请确认 Nuendo 工程已打开。</div>
+  </div>
+</div>
+
+<!-- Settings overlay (legacy, kept for compatibility but hidden) -->
+<div style="display:none" id="settings">
+  <div class="sp-body">
+    <div id="tab-api">
+      <div class="card">
+        <div class="card-title">&#129302; AI Provider</div>
+        <div class="field">
+          <label>Provider</label>
+          <select id="sp-provider" onchange="spProviderChange()">
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="custom">自定义（兼容 OpenAI）</option>
+          </select>
+        </div>
+        <div class="field" id="sp-endpoint-field" style="display:none">
+          <label>API 端点 URL</label>
+          <input type="text" id="sp-endpoint" placeholder="http://localhost:11434/v1/chat/completions">
+          <div class="hint">Ollama / LM Studio / 任何 OpenAI 兼容服务的完整 URL。</div>
+        </div>
+        <div class="field">
+          <label>API Key <span id="sp-keyhint" style="color:#555;font-weight:normal;text-transform:none;letter-spacing:0;font-size:10px"></span></label>
+          <input type="password" id="sp-apikey" placeholder="API Key">
+          <div class="hint">仅存储在本地 localStorage，不上传。</div>
+        </div>
+        <div class="row">
+          <div class="field"><label>预设模型</label>
+            <select id="sp-model"></select>
+          </div>
+          <div class="field"><label>自定义模型名</label>
+            <input type="text" id="sp-model-custom" placeholder="留空则用预设">
+          </div>
+        </div>
+        <div class="field"><label>Max Tokens</label>
+          <input type="number" id="sp-tokens" value="4096" min="256" max="32768">
+        </div>
+        <div class="field">
+          <label>System Prompt</label>
+          <textarea id="sp-sysprompt">你是 Venus Agent，负责控制 Nuendo DAW。你可以调用 IPC 能力来读写混音器、轨道、标记、工程等。当用户描述音频制作任务时，选择合适的能力完成它。</textarea>
+        </div>
+        <div class="btn-row">
+          <div class="btn pri" onclick="saveSettings()">保存</div>
+          <div class="btn sec" onclick="testConn()">测试 IPC</div>
+          <div class="btn dan" onclick="clearKey()">清除 Key</div>
+        </div>
+      </div>
+    </div>
+    <div id="tab-sys" style="display:none">
+      <div class="card">
+        <div class="card-title">&#9881; 系统配置</div>
+        <div class="field">
+          <label>Key Commands XML 路径</label>
+          <input type="text" id="sp-xmlpath" placeholder="留空使用默认路径（Nuendo 15）">
+          <div class="hint">默认：%APPDATA%\Steinberg\Nuendo 15_64\Key Commands.xml<br>升级 Nuendo 版本后在此修改路径（如 Nuendo 16_64）。修改后点"重新加载指令"生效。</div>
+        </div>
+        <div class="btn-row">
+          <div class="btn pri" onclick="saveSysSettings()">保存</div>
+          <div class="btn sec" onclick="reloadNuendoCmds()">重新加载指令</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/ple_schema.js"></script>
+<script src="js/ple_composer.js"></script>
+<script src="js/core.js"></script>
+<script src="js/caps.js"></script>
+<script src="js/commands.js"></script>
+<script src="js/host-transport.js"></script>
+<script src="js/project.js"></script>
+<script src="js/agent.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/log.js"></script>
+<script src="js/browser-workspace.js"></script>
+<script src="tools/prolayer-workspace.js"></script>
+<script src="tools/skill-clock-picker.js"></script>
+<script src="tools/skill-clock.js"></script>
+<script src="js/tools.js"></script>
+<script src="tools/marker-naming-model.js"></script>
+<script src="tools/feishu-sheet-client.js"></script>
+<script src="tools/marker-description-client.js"></script>
+<script src="tools/marker-naming-controller.js"></script>
+<script src="tools/marker-naming-service.js"></script>
+<script src="../../../.local/plans/feishu-marker-naming/panel-settings.js"></script>
+<script src="tools/sheet-naming.js"></script>
+<script src="tools/harken-workspace.js"></script>
+<script src="tools/studio-web-workspace.js"></script>
+<script src="tools/marker-naming.js"></script>
+<script src="tools/node-align-model.js"></script>
+<script src="tools/node-align.js"></script>
+<script src="tools/align.js"></script>
+<script src="tools/distribute.js"></script>
+<script src="js/ple.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>

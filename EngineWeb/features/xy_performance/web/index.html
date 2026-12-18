@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>XY 演奏器 · VenusSound</title>
+  <link rel="stylesheet" href="/xy/style.css">
+  <script defer src="/panel/js/browser-workspace.js"></script>
+  <script defer src="/xy/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="title-group">
+        <h1>XY 演奏器</h1>
+        <span id="host-status" class="badge">连接中…</span>
+        <button id="connect" class="mini accent" type="button">接入引擎</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button type="button" id="import-nuendo" class="accent" title="读取 Nuendo 当前选中的音频 Event（多选时自动划为 R1..Rn 选区）">从 Nuendo 导入选中</button>
+      <button type="button" id="import-audio" title="选择本地 WAV / FLAC / OGG / AIFF 素材">导入音频…</button>
+      <button type="button" id="demo" class="ghost" title="切换回内置无缝机械马达循环">机械示例</button>
+    </div>
+  </header>
+
+  <div id="notice" class="banner" role="status" aria-live="polite" hidden></div>
+
+  <main class="workspace">
+    <!-- Left Column: Source Waveform Slices & XY Performance Pad -->
+    <div class="stage-col">
+      <section class="panel sound-card" aria-label="声音素材">
+        <div class="card-hd">
+          <div class="source-meta">
+            <h2 id="source-name">机械马达</h2>
+            <span id="duration" class="mono-dim">2.00 s</span>
+          </div>
+          <span class="tag">拖划波形新建选区 · 多选区随机防重</span>
+        </div>
+
+        <div class="wave-view">
+          <canvas id="waveform" aria-label="素材波形选区，拖过波形划定范围"></canvas>
+          <div id="playhead" hidden aria-hidden="true"></div>
+        </div>
+
+        <div class="region-bar">
+          <div class="region-list" id="regions" aria-label="播放选区"></div>
+          <div class="region-tools">
+            <label class="time-field" title="选区起点（秒）">
+              <span>起</span>
+              <input id="region-start" type="number" step="any" min="0" inputmode="decimal" placeholder="0.00">
+            </label>
+            <span class="time-sep">–</span>
+            <label class="time-field" title="选区终点（秒）">
+              <span>终</span>
+              <input id="region-end" type="number" step="any" min="0" inputmode="decimal" placeholder="2.00">
+            </label>
+            <span class="unit-s">s</span>
+            <button id="add-region" class="mini" type="button">＋ 加入选区</button>
+            <button id="remove-region" class="mini ghost" type="button">移除</button>
+            <button id="clear-regions" class="mini ghost" type="button" hidden>重置全片</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel pad-card" aria-label="演奏">
+        <div class="card-hd">
+          <div class="pad-title-wrap">
+            <h2>演奏面板</h2>
+            <span class="sub">按住拖动实时调制 · 空格键触发</span>
+          </div>
+          <label class="mode-field">
+            <span>触发方式</span>
+            <select id="mode">
+              <option value="loop">按住循环</option>
+              <option value="single">单次触发</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="xy-pad" tabindex="0" role="group" aria-label="XY 演奏区。按住空格演奏，方向键移动" aria-disabled="true">
+          <div class="quad-grid" aria-hidden="true">
+            <div class="quad-cell" data-q="topLeft"><span class="quad-chip" id="qchip-topLeft">左上</span></div>
+            <div class="quad-cell" data-q="topRight"><span class="quad-chip" id="qchip-topRight">右上</span></div>
+            <div class="quad-cell" data-q="bottomLeft"><span class="quad-chip" id="qchip-bottomLeft">左下</span></div>
+            <div class="quad-cell" data-q="bottomRight"><span class="quad-chip" id="qchip-bottomRight">右下</span></div>
+          </div>
+          <canvas id="trail" aria-hidden="true"></canvas>
+          <span class="axis y">Y ↑</span>
+          <span class="axis x">X →</span>
+          <div id="cursor"></div>
+        </div>
+
+        <div class="meters">
+          <span class="meter-pill">选区 <output id="last-region">—</output></span>
+          <span class="meter-pill">区域 <output id="active-quadrant">—</output></span>
+          <span class="meter-pill">移速 <output id="velocity-meter">0%</output></span>
+          <span id="parameter-meters"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Designer Presets, Release Envelope & Quadrant Modulation Rack -->
+    <aside class="inspector" aria-label="演奏参数与四区调制">
+      <p id="editor-notice" class="banner error" role="status" hidden></p>
+
+      <section class="panel env-card">
+        <div class="card-hd">
+          <h2>演奏预设与恢复时间</h2>
+          <output id="target-count" class="tag">已用 2 / 8 路</output>
+        </div>
+
+        <div class="preset-strip" id="preset-list" role="group" aria-label="内置演奏预设"></div>
+
+        <div class="release-block">
+          <div class="label-row">
+            <label for="release-ms">循环松手淡出（恢复时间）</label>
+            <span id="release-readout" class="mono">18 ms</span>
+          </div>
+          <div class="slider-row">
+            <input id="release-slider" type="range" min="0" max="2500" step="5" value="18" aria-label="快速调节松手淡出">
+            <div class="num-unit compact">
+              <input id="release-ms" type="number" required min="0" max="10000" step="1" value="18" aria-describedby="release-budget">
+              <span>ms</span>
+            </div>
+          </div>
+          <p id="release-budget" class="fine-hint" hidden>超过 120 ms 的长淡出与「增益」共用 1 路声部通道。</p>
+        </div>
+      </section>
+
+      <section class="panel mod-card" id="binding-editor-card">
+        <div class="card-hd">
+          <div>
+            <h2>区域参数调制</h2>
+            <span id="binding-status" class="sync-note" role="status">修改自动生效并保存</span>
+          </div>
+          <button id="reset-preset" class="mini ghost" type="button" title="还原为默认 X 变速、Y 低通与 18ms 淡出">恢复基础预设</button>
+        </div>
+
+        <p id="target-limit-message" class="limit-alert" role="status" hidden></p>
+
+        <fieldset id="binding-editor" disabled>
+          <div class="scope-picker" role="group" aria-label="选择要编辑的演奏区域">
+            <button type="button" class="scope-base" data-scope="base" aria-pressed="true">
+              <strong>整板基础</strong>
+              <span id="scope-meta-base">默认手感</span>
+            </button>
+            <div class="scope-matrix">
+              <button type="button" data-scope="topLeft" aria-pressed="false"><span>左上</span><i id="qdot-topLeft"></i></button>
+              <button type="button" data-scope="topRight" aria-pressed="false"><span>右上</span><i id="qdot-topRight"></i></button>
+              <button type="button" data-scope="bottomLeft" aria-pressed="false"><span>左下</span><i id="qdot-bottomLeft"></i></button>
+              <button type="button" data-scope="bottomRight" aria-pressed="false"><span>右下</span><i id="qdot-bottomRight"></i></button>
+            </div>
+          </div>
+
+          <p class="fine-hint scope-hint" id="scope-hint">整板规则覆盖全区域；点选右侧四个象限可针对局部区域改写或叠加音色。</p>
+
+          <div id="inherited-bar" class="inherited-bar" hidden></div>
+
+          <div id="binding-fields" class="slot-list"></div>
+
+          <div class="add-slot-bar">
+            <select id="add-target" aria-label="添加调制参数"></select>
+            <button id="add-target-btn" class="mini accent" type="button">＋ 添加参数</button>
+          </div>
+        </fieldset>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

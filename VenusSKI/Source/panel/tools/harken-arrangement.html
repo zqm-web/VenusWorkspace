@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Harken 导入编排</title><link rel="stylesheet" href="/ui.css"><script defer src="/ui.js"></script></head>
+<body data-pane="list">
+<div id="app">
+  <header>
+    <h1>Harken 导入编排</h1>
+    <ul id="status" aria-label="连接状态">
+      <li id="st-receiver"><i></i><span>接收程序</span><b>连接中</b></li>
+      <li id="st-mixdown"><i></i><span>缩混窗口</span><b>—</b></li>
+      <li id="st-gac"><i></i><span>导出通知</span><b>—</b></li>
+      <li id="st-harken" role="button" tabindex="0" aria-expanded="false" aria-controls="project"><i></i><span>Harken 工程</span><b>—</b></li>
+    </ul>
+  </header>
+  <div id="top">
+    <p id="notice" role="status" hidden></p>
+    <section id="choose" class="callout" hidden></section>
+    <section id="receiver" aria-label="接收程序" hidden>
+      <div class="project-row">
+        <span class="project-label">接收程序</span>
+        <strong id="receiver-state"></strong>
+        <span class="project-buttons"><button id="receiver-stop">关闭接收程序</button></span>
+      </div>
+      <div id="receiver-hint" class="hint"></div>
+    </section>
+    <section id="project" aria-label="Harken 工程" hidden>
+      <div class="project-row">
+        <span class="project-label">Harken 工程</span>
+        <strong id="target"></strong>
+        <span id="target-path"></span>
+        <span class="project-buttons">
+          <button id="project-sync" title="重新读取这个 Harken 工程的位置和平台：Studio 开着时从 Studio 读，没开时读取已保存的工程文件">同步</button>
+          <button id="assign-toggle">更换工程</button>
+          <button id="project-default" title="新开的 Nuendo 工程沿用此目标；已有指派的工程保留自己的设置">设为默认工程</button>
+        </span>
+      </div>
+      <div id="target-cli" class="hint" style="overflow-wrap:anywhere" hidden></div>
+      <div id="target-mode" class="hint"></div>
+      <div id="target-others" hidden></div>
+      <div id="assign" hidden>
+        <div id="assign-choices"></div>
+        <div class="tree-tools"><input id="assign-path" placeholder="粘贴 Harken 工程文件路径（.hsp）" autocomplete="off" aria-label="Harken 工程文件路径"><button id="assign-save">指派</button></div>
+      </div>
+    </section>
+    <section id="preview" aria-live="polite">
+      <strong id="preview-title">正在读取…</strong>
+      <span id="preview-detail"></span>
+      <div id="pair" hidden></div>
+    </section>
+  </div>
+  <nav id="tabs" role="tablist" aria-label="切换内容">
+    <button id="tab-list" role="tab" data-pane="list">标记</button>
+    <button id="tab-results" role="tab" data-pane="results">导出结果<span id="tab-results-note"></span></button>
+  </nav>
+  <div id="layout">
+    <section id="list-pane" aria-label="循环标记">
+      <div class="toolbar">
+        <h2 id="track">循环标记</h2>
+        <input id="filter" type="search" placeholder="筛选标记" autocomplete="off" aria-label="筛选标记">
+        <span id="picked"></span>
+        <button id="pick-checked" title="选中缩混窗口里已勾选的标记">选中已勾选</button>
+        <button id="arrange" class="primary" disabled>编排所选</button>
+        <button id="clear" disabled>清除编排</button>
+      </div>
+      <div id="list-scroll">
+        <div class="columns"><span class="col-export" title="勾选要导出的标记，与 Nuendo 缩混窗口同步。先在右侧选中多行（Ctrl / Shift），再点其中任意一行的勾选框，选中的行一起勾选或取消；也可以先点一个勾选框，再按住 Shift 点另一个，中间的全部改成同样状态。">导出</span><span class="col-name" title="单击选中一条；Ctrl+单击 加选或取消；Shift+单击 选中一段。双击打开编排。">标记（Ctrl / Shift 多选）</span><span class="col-plan">导出后</span></div>
+        <div id="markers" role="listbox" aria-multiselectable="true" aria-label="循环标记"></div>
+        <p id="empty" hidden></p>
+      </div>
+      <p id="datafile" hidden></p>
+    </section>
+    <section id="results-pane" aria-label="导出结果">
+      <h2 class="pane-title">导出结果</h2>
+      <div id="results-scroll">
+        <p id="no-results">还没有导出记录。在 Nuendo「导出音频缩混」点「导出音频」后，每个文件的写入结果显示在这里。</p>
+        <section id="round" hidden>
+          <div class="round-head"><h2 id="round-title">本轮导出</h2><span id="round-progress"></span></div>
+          <div id="round-bar"><i></i></div>
+          <ul id="round-items"></ul>
+          <p id="round-foot"></p>
+        </section>
+        <details id="history" hidden><summary>更早的导出</summary><div id="history-items"></div></details>
+      </div>
+    </section>
+    <aside id="editor" hidden aria-label="编排">
+      <div class="editor-head"><h2 id="editing"></h2><button id="cancel" aria-label="关闭">✕</button></div>
+      <div class="field">
+        <span class="label">目标位置</span>
+        <div class="tree-tools"><input id="tree-search" type="search" placeholder="搜索位置" autocomplete="off" aria-label="搜索目标位置"></div>
+        <div id="recent" hidden></div>
+        <div id="tree" role="tree" aria-label="目标位置"></div>
+        <div id="chosen"></div>
+      </div>
+      <div class="field">
+        <span class="label">导入形式</span>
+        <label class="radio"><input type="radio" name="kind" value="sound" checked>独立 Sound</label>
+        <label class="radio"><input type="radio" name="kind" value="random">随机容器</label>
+        <input id="group" maxlength="160" autocomplete="off" placeholder="随机容器名称" hidden aria-label="随机容器名称">
+      </div>
+      <div class="field">
+        <span class="label">播放事件</span>
+        <label class="check"><input type="checkbox" id="make-event">生成播放事件</label>
+        <div id="event-name" class="hint"></div>
+      </div>
+      <div class="field">
+        <span class="label">打包</span>
+        <div id="pack-platforms" role="group" aria-label="打包平台"></div>
+        <div id="pack-hint" class="hint"></div>
+      </div>
+      <p id="editor-status" role="status"></p>
+      <div class="buttons"><button id="save" class="primary" disabled>保存编排</button></div>
+    </aside>
+  </div>
+</div>
+</body></html>

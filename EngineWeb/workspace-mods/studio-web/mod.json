@@ -1,0 +1,10 @@
+{
+  "id": "studio-web",
+  "name": "Harken Studio Web",
+  "kind": "tool",
+  "parent": "editing",
+  "page": "studio-web",
+  "description": "编辑 Harken 工程对象、属性和播放事件",
+  "localFrames": true,
+  "order": 30
+}

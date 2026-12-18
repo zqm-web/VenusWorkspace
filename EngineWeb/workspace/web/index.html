@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VenusWorkspace</title><link rel="stylesheet" href="/panel-shell.css"><link rel="stylesheet" href="/workspace.css"></head>
+<body><div id="main">
+<header class="titlebar">
+  <div class="tb-logo" aria-hidden="true">V</div>
+  <div class="tb-title">VenusWorkspace</div>
+  <span id="workspace-toolbar"></span>
+  <button class="tb-btn" id="open-settings" title="设置" aria-label="设置" data-id="settings" aria-controls="tabp-settings" aria-expanded="false">⚙</button>
+</header>
+<nav class="tab-nav" id="workspace-tabs" aria-label="页签" hidden></nav>
+<main id="tabp-tools" class="tabp on"><div class="tw">
+<button id="tool-switch" class="tw-switch" aria-controls="tool-nav" aria-expanded="false" hidden>
+  <span class="tw-item-ic" id="switch-icon"></span><span class="tw-switch-name" id="switch-name">选择工具</span>
+  <span class="tw-switch-meta">切换工具</span><svg class="tw-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</button>
+<aside class="tw-nav" id="tool-nav" aria-label="工具库" hidden>
+  <div class="tw-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+  <input id="tool-search" type="search" placeholder="搜索工具" aria-label="搜索工具" autocomplete="off"></div>
+  <div class="tw-nav-list" id="workspace-tree"></div>
+</aside><div class="tw-main"><div class="tw-stage" id="workspace-view"></div></div>
+</div></main>
+<section class="tabp on" id="tabp-settings" aria-label="设置" hidden>
+<nav class="sp-tabs" id="settings-tabs" aria-label="设置分类">
+<button class="sp-tab" data-settings="mods">Mod 管理</button><!-- settings buttons -->
+<button class="sp-tab" id="close-settings">完成</button></nav>
+<div class="sp-body"><section id="settings-mods" class="card"><h2 class="card-title">本地 Mod</h2>
+<fieldset id="mod-controls" aria-label="Mod 管理">
+  <div class="ws-mod ws-all"><label><input type="checkbox" id="mod-all" disabled> All</label><span id="mod-count"></span></div>
+  <div class="ws-mod">
+    <div>Web Mod<small>选择包含 mod.json 的文件夹。导入后单独启用；需要访问工程的 Mod 会单独请求授权。</small></div>
+    <button type="button" class="btn pri" id="import-web-mod">导入 Mod</button>
+    <input type="file" id="web-mod-folder" webkitdirectory multiple hidden>
+  </div>
+  <div id="mod-result" role="status" hidden></div>
+  <div class="ws-catalog-bar">
+    <h3 id="mod-catalog-title">Mod 项目树</h3>
+    <span class="ws-mod-actions">
+      <button type="button" class="btn sec" id="mods-expand">全部展开</button>
+      <button type="button" class="btn sec" id="mods-collapse">全部收起</button>
+    </span>
+  </div>
+  <ul id="mod-catalog" class="ws-catalog" aria-labelledby="mod-catalog-title"></ul>
+</fieldset></section>
+<!-- settings content --></div></section>
+<dialog id="remove-web-mod-dialog" class="ws-dialog" aria-labelledby="remove-web-mod-title" aria-describedby="remove-web-mod-text">
+  <form method="dialog">
+    <h3 id="remove-web-mod-title">移除 Mod？</h3>
+    <p id="remove-web-mod-text"></p>
+    <div class="ws-dialog-actions">
+      <button class="btn sec" value="cancel" autofocus>取消</button>
+      <button class="btn ws-danger" value="remove">确认移除</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="mod-host-consent" class="ws-dialog" aria-labelledby="mod-host-title" aria-describedby="mod-host-detail">
+  <form method="dialog">
+    <h3 id="mod-host-title"></h3><p id="mod-host-detail"></p>
+    <div class="ws-dialog-actions">
+      <button class="btn sec" value="deny" autofocus>拒绝</button>
+      <button class="btn pri" value="allow">允许本次操作</button>
+    </div>
+  </form>
+</dialog>
+<div id="workspace-error" role="alert" hidden></div></div>
+<script defer src="/workspace-presence.js"></script><!-- settings scripts --><!-- panel extensions --><script defer src="/workspace-mod-host.js"></script><script defer src="/workspace.js"></script></body></html>

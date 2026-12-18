@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>随机容器播放器 · VenusSound</title>
+  <link rel="stylesheet" href="/randomcontainer/style.css">
+  <script defer src="/panel/js/browser-workspace.js"></script>
+  <script defer src="/randomcontainer/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="title-group">
+        <h1>随机容器播放器</h1>
+        <span id="rc-badge" class="badge">正在连接引擎…</span>
+      </div>
+      <div class="transport">
+        <button id="btn-play" class="primary" type="button" disabled>▶ 播放容器</button>
+        <button id="btn-stop" type="button" disabled>■ 停止</button>
+        <button id="btn-reset" class="ghost" type="button" title="重置洗牌队列、防重复历史和触发计数">↺ 重置历史</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-import-replace" class="accent" type="button" title="读取 Nuendo 当前选中的音频 Event 裁剪段并替换列表">从 Nuendo 导入选中</button>
+      <button id="btn-import-append" type="button" title="把 Nuendo 当前选中的音频片段追加到列表">＋ 追加选中</button>
+      <button id="btn-import-files" class="ghost" type="button" title="从磁盘导入 WAV/FLAC/OGG 文件">本地文件…</button>
+    </div>
+  </header>
+
+  <div id="rc-banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+  <main class="workspace">
+    <!-- Left Column: Sound Pool & Trigger Monitor -->
+    <section class="panel pool-panel" aria-labelledby="pool-title">
+      <div class="panel-hd">
+        <div>
+          <h2 id="pool-title">容器音源列表</h2>
+          <span id="pool-meta" class="sub">尚未导入音源</span>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-enable-all" class="mini" type="button" hidden>全启</button>
+          <button id="btn-equal-weight" class="mini" type="button" hidden>均分权重</button>
+          <button id="btn-clear" class="mini danger" type="button" hidden>清空</button>
+        </div>
+      </div>
+
+      <div id="pool-empty" class="empty-state">
+        <div class="empty-title">还没有声音素材</div>
+        <p>点「<strong>本地文件…</strong>」选择音频。使用 Nuendo 时，也可以框选音频片段后点「从 Nuendo 导入选中」。</p>
+      </div>
+
+      <div id="pool-list" class="pool-list" role="list"></div>
+
+      <div class="monitor-box">
+        <div class="monitor-hd">
+          <span>实时触发监视</span>
+          <span id="monitor-meta" class="mono-dim">快捷键 Space 播放 / 停止</span>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Wwise Random Container Inspector -->
+    <aside class="inspector">
+      <!-- Card 1: Play Mode & Random Type -->
+      <section class="panel card" aria-labelledby="mode-title">
+        <div class="card-hd">
+          <h2 id="mode-title">随机与播放模式</h2>
+          <span class="tag">Wwise RanSeq</span>
+        </div>
+
+        <div class="field">
+          <label>Play Mode（播放方式）</label>
+          <div class="seg" role="group" aria-label="播放方式">
+            <button type="button" class="seg-btn" data-cfg="playMode" data-val="step">Step · 单步</button>
+            <button type="button" class="seg-btn" data-cfg="playMode" data-val="continuous">Continuous · 连续</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Random Type（随机算法）</label>
+          <div class="seg" role="group" aria-label="随机算法">
+            <button type="button" class="seg-btn" data-cfg="randomType" data-val="standard">Standard · 权重随机</button>
+            <button type="button" class="seg-btn" data-cfg="randomType" data-val="shuffle">Shuffle · 洗牌轮播</button>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="cfg-avoid">Avoid Repeating（避免重复）</label>
+            <div class="num-unit">
+              <input id="cfg-avoid" type="number" min="0" max="64" step="1">
+              <span>条</span>
+            </div>
+          </div>
+          <div class="field check-align" id="wrap-reset-playlist">
+            <label class="check">
+              <input id="cfg-reset-playlist" type="checkbox">
+              <span>每次播放重置洗牌列表</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="loop-block" class="sub-block">
+          <div class="sub-block-hd">
+            <label class="check">
+              <input id="cfg-loop-enabled" type="checkbox">
+              <span><strong>Loop（循环播放）</strong></span>
+            </label>
+            <label class="check" id="wrap-loop-infinite">
+              <input id="cfg-loop-infinite" type="checkbox">
+              <span>Infinite（无限循环）</span>
+            </label>
+          </div>
+          <div id="loop-count-row" class="row-3">
+            <div class="field">
+              <label for="cfg-loop-count">轮数</label>
+              <input id="cfg-loop-count" type="number" min="1" max="999" step="1">
+            </div>
+            <div class="field">
+              <label for="cfg-loop-min">随机 Min</label>
+              <input id="cfg-loop-min" type="number" min="-99" max="0" step="1">
+            </div>
+            <div class="field">
+              <label for="cfg-loop-max">随机 Max</label>
+              <input id="cfg-loop-max" type="number" min="0" max="99" step="1">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Transitions -->
+      <section class="panel card" id="transition-card" aria-labelledby="trans-title">
+        <div class="card-hd">
+          <h2 id="trans-title">过渡模式（Transitions）</h2>
+          <span id="trans-note" class="tag">Continuous 生效</span>
+        </div>
+
+        <div class="mode-grid" role="group" aria-label="过渡模式">
+          <button type="button" class="mode-pill" data-cfg="transitionMode" data-val="disabled">
+            <strong>Disabled</strong><span>无过渡顺播</span>
+          </button>
+          <button type="button" class="mode-pill" data-cfg="transitionMode" data-val="sample_accurate">
+            <strong>Sample Accurate</strong><span>零间隙拼接</span>
+          </button>
+          <button type="button" class="mode-pill" data-cfg="transitionMode" data-val="crossfade_amp">
+            <strong>Crossfade Amp</strong><span>等幅淡入淡出</span>
+          </button>
+          <button type="button" class="mode-pill" data-cfg="transitionMode" data-val="crossfade_power">
+            <strong>Crossfade Power</strong><span>等功率淡入淡出</span>
+          </button>
+          <button type="button" class="mode-pill" data-cfg="transitionMode" data-val="delay">
+            <strong>Delay</strong><span>播完延迟间隔</span>
+          </button>
+          <button type="button" class="mode-pill" data-cfg="transitionMode" data-val="trigger_rate">
+            <strong>Trigger Rate</strong><span>定时并发触发</span>
+          </button>
+        </div>
+
+        <div class="diagram-box" id="trans-diagram" aria-hidden="true"></div>
+
+        <div id="trans-time-block" class="sub-block">
+          <div class="field">
+            <div class="label-row">
+              <label for="cfg-trans-dur" id="trans-dur-label">过渡时长（Duration）</label>
+              <span id="trans-dur-readout" class="mono">500 ms</span>
+            </div>
+            <div class="slider-row">
+              <input id="cfg-trans-dur-range" type="range" min="15" max="5000" step="5">
+              <div class="num-unit compact">
+                <input id="cfg-trans-dur" type="number" min="0" max="30000" step="10">
+                <span>ms</span>
+              </div>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="cfg-trans-min">随机 Min (ms)</label>
+              <input id="cfg-trans-min" type="number" min="-30000" max="0" step="10">
+            </div>
+            <div class="field">
+              <label for="cfg-trans-max">随机 Max (ms)</label>
+              <input id="cfg-trans-max" type="number" min="0" max="30000" step="10">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Volume & Pitch Randomizer -->
+      <section class="panel card" aria-labelledby="rand-title">
+        <div class="card-hd">
+          <h2 id="rand-title">音量与音高随机（Randomizer）</h2>
+          <span class="tag">Harken 实时调制</span>
+        </div>
+
+        <!-- Volume -->
+        <div class="mod-group">
+          <div class="label-row">
+            <label for="cfg-vol"><strong>Volume（音量）</strong></label>
+            <label class="check">
+              <input id="cfg-vol-rand" type="checkbox">
+              <span>开启随机</span>
+            </label>
+          </div>
+          <div class="slider-row">
+            <input id="cfg-vol-range" type="range" min="-36" max="12" step="0.5">
+            <div class="num-unit compact">
+              <input id="cfg-vol" type="number" min="-48" max="12" step="0.5">
+              <span>dB</span>
+            </div>
+          </div>
+          <div id="vol-rand-row" class="row-2">
+            <div class="field">
+              <label for="cfg-vol-min">随机 Min (dB)</label>
+              <input id="cfg-vol-min" type="number" min="-48" max="0" step="0.5">
+            </div>
+            <div class="field">
+              <label for="cfg-vol-max">随机 Max (dB)</label>
+              <input id="cfg-vol-max" type="number" min="0" max="12" step="0.5">
+            </div>
+          </div>
+        </div>
+
+        <!-- Pitch -->
+        <div class="mod-group">
+          <div class="label-row">
+            <label for="cfg-pitch"><strong>Pitch（音高）</strong> <span id="pitch-ratio-hint" class="mono-dim">1.00×</span></label>
+            <label class="check">
+              <input id="cfg-pitch-rand" type="checkbox">
+              <span>开启随机</span>
+            </label>
+          </div>
+          <div class="slider-row">
+            <input id="cfg-pitch-range" type="range" min="-1200" max="1200" step="10">
+            <div class="num-unit compact">
+              <input id="cfg-pitch" type="number" min="-2400" max="2400" step="10">
+              <span>¢</span>
+            </div>
+          </div>
+          <div id="pitch-rand-row" class="row-2">
+            <div class="field">
+              <label for="cfg-pitch-min">随机 Min (cents)</label>
+              <input id="cfg-pitch-min" type="number" min="-2400" max="0" step="10">
+            </div>
+            <div class="field">
+              <label for="cfg-pitch-max">随机 Max (cents)</label>
+              <input id="cfg-pitch-max" type="number" min="0" max="2400" step="10">
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

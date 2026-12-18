@@ -1,0 +1,9 @@
+{
+  "id": "skill-clock",
+  "name": "Unity 技能播放同步",
+  "kind": "tool",
+  "parent": "nuendo-edit",
+  "page": "skill-clock",
+  "description": "同步技能编辑器或表现编辑器的轨道预览",
+  "order": 10
+}
