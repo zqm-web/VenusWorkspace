@@ -32,7 +32,7 @@
    {"id":"timing","name":"时间工具","kind":"category","parent":"tools"}
    ~~~
 
-2. 关闭这份工作区的所有窗口，等待本机服务退出，再双击 `EngineWeb\Open Workspace.cmd`。进入「设置 → Mod 管理」，展开「工具」查看「时间工具」。
+2. 关闭这份工作区的所有窗口，等待本机服务退出，再双击 `EngineWeb\VenusWorkspace.vbs`。进入「设置 → Mod 管理」，展开「工具」查看「时间工具」。
 3. 复制 [sample-counter](examples/sample-counter)，把副本中 `mod.json` 的 `parent` 改为 `timing`。如果原来的换算器已导入，先移除旧副本。导入新文件夹，启用「工具」「时间工具」「采样点换算」。
 4. 在「时间工具」打开换算器。输入 25 毫秒，48 kHz 下应显示 1200 个采样点。停用「时间工具」后换算器消失，重新启用后它会回来。
 

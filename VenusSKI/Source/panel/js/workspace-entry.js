@@ -6,7 +6,7 @@
   const retry = document.getElementById('retry');
   const native = window === top && location.protocol === 'file:' && window.chrome?.webview;
   if (!native) {
-    status.textContent = '请从 Nuendo 的 V 图标或 Open Workspace.cmd 打开工作区。';
+    status.textContent = '请从 Nuendo 的 V 图标或 VenusWorkspace.vbs 打开工作区。';
     return;
   }
   const pending = new Map();

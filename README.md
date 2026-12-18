@@ -14,8 +14,8 @@
 
 ## 打开工作区
 
-1. 在 Windows x64 上安装 [Python 3.10 或更高版本](https://www.python.org/downloads/windows/)，确保 `py -3 --version` 能显示版本号。
-2. [下载 VenusWorkspace ZIP](https://github.com/zqm-web/VenusWorkspace/archive/refs/heads/main.zip)，解压后双击 `EngineWeb\Open Workspace.cmd`，浏览器会打开本机工作区。
+1. 在 Windows x64 上安装带启动器的 [Python 3.10 或更高版本](https://www.python.org/downloads/windows/)，确保 `py -3 --version` 能显示版本号。
+2. [下载 VenusWorkspace ZIP](https://github.com/zqm-web/VenusWorkspace/archive/refs/heads/main.zip)，解压后双击 `EngineWeb\VenusWorkspace.vbs`，浏览器会打开本机工作区。无需保留命令行窗口。关闭最后一个工作区页面后，本机服务会自动退出。
 3. 首次打开只有 V、标题和设置按钮。点右上角「⚙ → Mod 管理」，从这里启用预装项或导入自己的工具。
 
 工作区和下面的换算器都可以独立运行，无需 Nuendo 或 Harken。

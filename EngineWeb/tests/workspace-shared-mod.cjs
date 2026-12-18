@@ -61,14 +61,8 @@ async function run(source = path.resolve(__dirname,'../..')) {
     const shell = await readyHost(host);
     const forkUrl = new URL(await host.locator('#workspace').getAttribute('src')).origin;
     assert.notEqual(forkUrl,app.url);
-    // Observe the URL handed to the browser by the unmodified standalone command.
-    const capture = path.join(temp,'capture');
-    await fs.mkdir(capture);
-    await fs.writeFile(path.join(capture,'sitecustomize.py'),
-      'import webbrowser\nwebbrowser.open = lambda url: print(url, flush=True)\n');
-    const launchUrl = execFileSync(process.env.ComSpec,['/d','/c','call "Open Workspace.cmd"'],{
-      cwd:path.join(fork,'EngineWeb'),env:{...env,PYTHONPATH:[capture,env.PYTHONPATH].filter(Boolean).join(path.delimiter)},
-      encoding:'utf8',windowsHide:true,windowsVerbatimArguments:true,timeout:10000}).trim();
+    const {captureLaunch} = require(path.join(tests,'workspace-windowless.cjs'));
+    const {url:launchUrl} = await captureLaunch(path.join(fork,'EngineWeb'),env,temp,'VenusWorkspace.vbs');
     assert.equal(launchUrl,forkUrl);
     await web.goto(launchUrl);
     assert.equal(await web.evaluate(()=>typeof window.venusPanelBridge),'undefined');

@@ -4,7 +4,7 @@
 
 在 Nuendo 中点 V 图标，会在原来的面板窗口里打开 VenusWorkspace。独立启动与 V 共用页面、设置入口和 Mod 安装清单。通过 V 打开时，Nuendo 工具可以使用现有 SKI 连接。已安装随附连接器时，可右键 V 选择自己的工作区。
 
-双击 [Open Workspace.cmd](Open%20Workspace.cmd) 打开 VenusWorkspace。首次只有「设置」。在「设置 → Mod 管理」安装需要的顶栏项、页签或工具。工具按路径挂载，例如分别安装「工具」「Nuendo」「对齐」「音效组合对齐」，点「完成」，就能在对应分类里打开它。卸载父项会收起整个分支，装回后恢复原先选好的子项。安装记录保存在 `%LOCALAPPDATA%\VenusSound\Workspace\mods.sqlite3`。Workspace 使用本机 48967 端口。
+双击 [VenusWorkspace.vbs](VenusWorkspace.vbs) 打开 VenusWorkspace。首次只有「设置」。在「设置 → Mod 管理」安装需要的顶栏项、页签或工具。工具按路径挂载，例如分别安装「工具」「Nuendo」「对齐」「音效组合对齐」，点「完成」，就能在对应分类里打开它。卸载父项会收起整个分支，装回后恢复原先选好的子项。安装记录保存在 `%LOCALAPPDATA%\VenusSound\Workspace\mods.sqlite3`。Workspace 使用本机 48967 端口。
 
 关闭最后一个 Workspace 页面后，本地页面服务会在约 5 到 7 秒内退出。刷新、切页或留下另一个窗口均可继续使用。下次双击同一个启动器，原来安装的 Mod 仍在。Workspace 启动的 Harken Studio Web 也会随最后一个 Studio 页面退出；后台工程还有未保存的编辑时，会保留会话，重新打开 Studio Web 即可接着编辑和保存。
 
@@ -18,7 +18,7 @@
 
 首次使用随机容器、XY、声音设计草图或引擎页时，如果提示缺少 Python 包，双击 [Install Audio Dependencies.cmd](Install%20Audio%20Dependencies.cmd)，完成后点「重新连接」。安装器使用 `py -3`，把依赖放入当前用户的 `%LOCALAPPDATA%\VenusSound\Workspace\audio-python`。独立窗口和 V 面板都会自动使用这套环境。Harken Host、Studio 以及 Nuendo 专用工具按各自的安装说明配置。
 
-[Open Engine.cmd](Open%20Engine.cmd) 也会打开同一个 Workspace。读取或更改 Nuendo 工程时，从宿主的 V 图标进入。
+若系统禁用了 Windows 脚本宿主，可双击 [Open Workspace.cmd](Open%20Workspace.cmd)。旧入口 [Open Engine.cmd](Open%20Engine.cmd) 也可使用。批处理窗口可能短暂出现，启动后会自动关闭。需要查看运行日志时，在本目录执行 `py -3 open_workspace.py`。读取或更改 Nuendo 工程时，从宿主的 V 图标进入。
 
 在 **工具 → 引擎 → Harken 引擎** 点 **接入引擎 → 播放测试音**。Windows 默认输出设备会播放一段 0.75 秒的 440 Hz 测试音。切换到其他工具时，当前窗口继续持有引擎。
 

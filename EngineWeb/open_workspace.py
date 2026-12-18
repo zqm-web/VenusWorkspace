@@ -4,7 +4,7 @@ import sys
 
 from workspace.server import main
 
-if __name__ == "__main__":
+def launch():
     root = Path(__file__).resolve().parent
     providers = []
     trusted_frames = []
@@ -20,3 +20,13 @@ if __name__ == "__main__":
         providers.append(panel)
         trusted_frames.append(panel)
     main(providers, trusted_frames)
+
+
+if __name__ == "__main__":
+    try:
+        launch()
+    except Exception as error:
+        if sys.stderr is None and sys.platform == "win32":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, f"无法启动工作区。\n\n{error}", "VenusWorkspace", 0x10)
+        raise

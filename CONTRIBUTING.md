@@ -6,7 +6,7 @@
 
 ## 修改工作区
 
-1. 在自己的检出中启动 `EngineWeb/Open Workspace.cmd`，打开「设置 → Mod 管理」启用相关工具。
+1. 在自己的检出中启动 `EngineWeb/VenusWorkspace.vbs`，打开「设置 → Mod 管理」启用相关工具。
 2. 按 [检查本地改动](#检查本地改动) 运行相关测试。改动涉及 V 时，再从 Nuendo 右键 V 选择该检出。请分别记录模拟宿主与真实工程的结果。
 3. 在提交说明中写明复现步骤、预期效果、验证结果和未覆盖的环境。不要提交凭据、私人路径、工程数据或无权分发的素材。
 
@@ -18,11 +18,13 @@
 npm install --prefix .local/browser-tests --no-save playwright-core
 $env:PLAYWRIGHT_CORE = (Resolve-Path .local/browser-tests/node_modules/playwright-core).Path
 $env:EDGE_EXE = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+node EngineWeb/tests/workspace-windowless.cjs
 node EngineWeb/tests/workspace-web-import.cjs
 node EngineWeb/tests/workspace-mod-host.cjs
 node EngineWeb/tests/workspace-matrix.cjs
 ~~~
 
+- `workspace-windowless.cjs` 在 Windows 上验证无控制台启动、重复打开时复用服务、关闭最后一个页面后退出。测试使用独立的浏览器和数据目录。
 - `workspace-web-import.cjs` 检查文件夹导入、移除、重启后的状态、换算器和缺少分类时的取消与确认。
 - `workspace-mod-host.cjs` 用模拟宿主检查两个标记示例、授权、过期与取消。
 - `workspace-matrix.cjs` 检查原有预装项是否齐全，并遍历发现的项目，验证启停、切换、跨窗口停用和重开。按[分类教程](EngineWeb/mod-sdk/EXTENDING.md#新建工具分类)新增分类后，可运行 `node EngineWeb/tests/workspace-matrix.cjs timing` 单独检查。自己的页面还需验证具体交互和结果。

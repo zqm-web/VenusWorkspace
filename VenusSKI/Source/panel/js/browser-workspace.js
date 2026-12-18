@@ -84,8 +84,8 @@
       reconnect();
     }
     disconnect(inSki ? '声音库连接已断开。' : event.code === 1008
-      ? '请双击 Open Engine.cmd，在当前浏览器打开面板。'
-      : '本机服务已断开。请双击 Open Engine.cmd 重新打开。');
+      ? '请双击 VenusWorkspace.vbs，在当前浏览器打开面板。'
+      : '本机服务已断开。请双击 VenusWorkspace.vbs 重新打开。');
   };
   window.VenusHarken = Object.freeze({
     status: () => request('status'),
