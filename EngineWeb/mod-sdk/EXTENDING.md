@@ -89,4 +89,4 @@ def page(name):
 
 重启工作区，启用「工具 → 综合编辑 → 检查 FFmpeg」。打开后会显示当前工作区进程能否找到 FFmpeg。`mod_dirs` 告诉工作区到哪里读取清单，`page(name)` 根据清单的 `page` 提供页面。对其他模块的请求返回 `None`。
 
-如果页面还需要调用本机程序，可以沿着[启动入口](../open_workspace.py)、[页面和请求分发](../workspace/server.py)、[引擎工具的 post 与 mounted](../workbench/workspace_mods.py)查看随机容器如何打开本机服务。普通导入的 Web Mod 无法获得这些接口。仅运行自己信任的工作区源码。
+需要用 Harken Host 播放声音时，按[给工作区加一个播放按钮](HARKEN.md)注册引擎工具。其他本机服务可沿着[启动入口](../open_workspace.py)、[页面和请求分发](../workspace/server.py)、[引擎工具的 post 与 mounted](../workbench/workspace_mods.py)查看随机容器的实现。普通导入的 Web Mod 无法获得这些接口。仅运行自己信任的工作区源码。

@@ -57,7 +57,7 @@
 
 以下接口供集成在引擎工作台内的页面使用。通过「导入 Mod」添加的网页在隔离环境里运行，只能申请 [Mod Host API](mod-sdk/README.md) 提供的工程操作。
 
-在独立浏览器工作台中，工具脚本通过 `window.VenusHarken` 使用当前窗口的连接。用户在引擎页点过「接入引擎」后，工具可直接用 `await window.VenusHarken.audition()` 播放现有测试音。该操作返回引擎报告的 `voice` 和 `firing`。操作失败时，调用方通过 `catch` 获取原因。
+工具脚本通过 `window.VenusHarken` 使用当前窗口的连接。用户接入引擎后，只有在 [AUDITION_TOOLS](workspace_engine.py) 中登记的工具才能调用 `audition()` 播放随附测试音。默认只登记了「Harken 引擎」。[跟着示例给工作区加一个播放按钮](mod-sdk/HARKEN.md)。
 
 | 接口 | 行为 |
 | --- | --- |

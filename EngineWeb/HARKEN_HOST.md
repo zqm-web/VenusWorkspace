@@ -2,7 +2,15 @@
 
 [返回工作区首页](../README.md) · [已准备好程序，直接接入](#连接引擎并播放测试音)
 
-工作区通过 Harken Host 在本机播放声音，无需启动 Nuendo。测试音使用随附素材，只要准备好 Host 和 Python 音频依赖即可。随机容器和 XY 演奏还需要配套的 `packc.exe` 和 `make_world.exe`。
+工作区会启动本机 Harken Host，无需打开 Nuendo。播放随附的测试音只需要 Host 和 Python 音频依赖。随机容器和 XY 演奏还需要下表中的两个素材工具。
+
+| 程序 | 源码与构建位置 | 在工作区中的用途 |
+| --- | --- | --- |
+| `harken_host.exe` | Harken 的 [Host](https://github.com/xindong/harken-studio/tree/HarkenStudio-0.9.4/HarkenEngine/Tool/Host) | 运行引擎，通过 `remote-serve` 接收播放命令 |
+| `packc.exe` | Harken 的 [PackC](https://github.com/xindong/harken-studio/blob/HarkenStudio-0.9.4/HarkenStudio/Source/Tooling/PackC/CMakeLists.txt) | 把试听素材打包为 `.pack` |
+| `make_world.exe` | VenusWorkspace 的 [make_world.cpp](fixtures/make_world.cpp) 和 [构建脚本](harken/build_preview_author.ps1) | 使用 HarkenCore 生成试听所需的 `.vnworld` |
+
+本页记录了在 Windows x64 上验证过的 Harken 0.9.4 组合。换用其他版本时，需要同时确认 Remote v3 通信和 `.pack`、`.vnworld` 的格式兼容性。可先[播放随附测试音](#连接引擎并播放测试音)，再[导入自己的素材](#试听自己的素材)验证两个配套工具。开发新工具见[引擎工具示例](mod-sdk/HARKEN.md)。
 
 ## 从源码构建
 

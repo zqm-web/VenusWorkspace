@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 添加并分享一个网页工具 | 用 `mod.json` 声明名称、分类和入口，用 HTML、CSS、JavaScript 实现功能 | [采样点换算](#导入-web-mod) |
 | 让网页工具操作 Nuendo 的循环标记 | 在清单里声明权限，用 Mod Host API 请求读取选中标记或给单条标记改名。每次操作由用户确认 | [预览标记和改名](#nuendo-的-v-入口) |
+| 用 Harken Host 开发播放工具 | 在工作区源码中注册工具页，复用当前窗口的引擎连接 | [接入 Host](#接入-harken-host) · [添加播放按钮](EngineWeb/mod-sdk/HARKEN.md) |
 | 定制工作区本身，或接入本机软件 | 修改工作区源码。用清单定义界面结构，用 Python 模块提供本机功能 | [新建分类](#扩展工作区架构) · [检测本机 FFmpeg](EngineWeb/mod-sdk/EXTENDING.md#接入本机功能) |
 
 ## 打开工作区
@@ -59,11 +60,17 @@
 
 ## 接入 Harken Host
 
-「随机容器播放器」和「XY 演奏器」通过 Harken Host 在本机播放声音。在浏览器里可以直接选择本地素材，在 V 中还可以从 Nuendo 导入选中的片段。
+[Harken 官方仓库](https://github.com/xindong/harken-studio)提供 [Harken Host 源码](https://github.com/xindong/harken-studio/tree/main/HarkenEngine/Tool/Host)和[构建说明](https://github.com/xindong/harken-studio/blob/main/README.zh-CN.md)。Host 可以[独立播放 Pack](https://github.com/xindong/harken-studio/blob/main/HarkenEngine/Tool/Host/README.md)，也可以用 `remote-serve` 接收外部程序的控制命令。接口定义和 Python 客户端见 [HostControl](https://github.com/xindong/harken-studio/tree/main/HarkenEngine/Tool/HostControl)。
 
-- 下载 [Harken 0.9.4 源码 ZIP](https://github.com/xindong/harken-studio/archive/refs/tags/HarkenStudio-0.9.4.zip)，按[构建说明](EngineWeb/HARKEN_HOST.md#从源码构建)生成 `harken_host.exe`、`packc.exe` 和 `make_world.exe`。已有配套程序可以直接[接入引擎并播放测试音](EngineWeb/HARKEN_HOST.md#连接引擎并播放测试音)。
-- 按[试听步骤](EngineWeb/HARKEN_HOST.md#试听自己的素材)导入几段脚步声，或按住 XY 面板演奏机械马达。
-- 编辑 `.hsp` 工程使用 [Harken Studio Web](HarkenStudioWeb/README.md)，可从 [Studio 官网](https://harkenstudio.xd.com/)下载安装并查看[中文教程](https://harkenstudio.xd.com/tutorial/zh/index.html)。
+在 VenusWorkspace 里，工作区负责启动和管理本机 Host，多个工具可以共用同一个引擎。
+
+- **第一次试听**　按[兼容版本和构建步骤](EngineWeb/HARKEN_HOST.md)准备 `harken_host.exe`。打开「工具 → 引擎 → Harken 引擎」，保存路径，点[接入引擎 → 播放测试音](EngineWeb/HARKEN_HOST.md#连接引擎并播放测试音)。
+- **[试听自己的素材](EngineWeb/HARKEN_HOST.md#试听自己的素材)**　用「随机容器播放器」组合脚步声，或用「XY 演奏器」实时控制转速和滤波。可选取本地文件，在 V 中也可从 Nuendo 导入片段。
+- **[开发自己的引擎工具](EngineWeb/mod-sdk/HARKEN.md)**　在源码中注册工具页，复用 `window.VenusHarken` 调用引擎。通过「导入 Mod」添加的普通网页无法直接调用 Host。
+
+## 编辑 Harken Studio 工程
+
+从 [Studio 官网](https://harkenstudio.xd.com/)下载安装 Harken Studio，按[中文教程](https://harkenstudio.xd.com/tutorial/zh/index.html)学习工程编辑。要在工作区中打开 `.hsp` 工程，参见 [Harken Studio Web](HarkenStudioWeb/README.md)。
 
 ## 相关文档
 
