@@ -73,6 +73,24 @@ async function run(source = path.resolve(__dirname,'../..')) {
     await web.goto(launchUrl);
     assert.equal(await web.evaluate(()=>typeof window.venusPanelBridge),'undefined');
     await web.locator('#open-settings').click();
+    await installed.locator('#open-settings').click();
+    await shell.locator('#open-settings').click();
+    const code = async page => {
+      const label = page.locator('#workspace-code');
+      await label.waitFor({state:'visible'});
+      return (await label.innerText()).match(/[0-9A-F]{8}$/)[0];
+    };
+    assert.equal(await code(shell),await code(web));
+    assert.notEqual(await code(installed),await code(web));
+    const sample = path.join(fork,'EngineWeb/mod-sdk/examples/sample-counter');
+    await web.locator('#web-mod-folder').setInputFiles(sample);
+    const counter = '#mod-catalog [data-id="sample-counter"]';
+    await shell.locator(counter).waitFor();
+    assert.equal(await installed.locator(counter).count(),0);
+    assert.ok(!(await (await fetch(app.url + '/api/mods')).json()).some(n => n.id === 'sample-counter'));
+    await installed.locator('#close-settings').click();
+    await shell.locator('#close-settings').click();
+    console.log('PASS shared Web Mod and matching workspace codes in fork and V, isolated bundled workspace');
     await toggle(web,'ple',true);
     await web.locator('#close-settings').click();
     await Promise.all([seeLabel(web,label),seeLabel(shell,label)]);

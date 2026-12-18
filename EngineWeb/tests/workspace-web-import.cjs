@@ -114,6 +114,56 @@ async function run() {
     await page.locator('#web-mod-folder').setInputFiles(source);
     await toggle('启用').waitFor();
     console.log('PASS folder import, default-off, sandbox, enable, disable, restart, remove, source preservation and re-import');
+
+    const sample = path.resolve(__dirname,'../mod-sdk/examples/sample-counter');
+    const copy = path.join(temp,'shared-counter');
+    const counter = page.locator('#mod-catalog [data-id="sample-counter"]');
+    const select = folder => page.locator('#web-mod-folder').setInputFiles(folder);
+    const catalog = async () => (await fetch(app.url+'/api/mods')).json();
+    const example = async () => (await catalog()).find(item => item.id === 'sample-counter');
+    await select(sample);
+    await counter.getByRole('button',{name:'启用 采样点换算'}).click();
+    await counter.getByRole('button',{name:'停用 采样点换算'}).waitFor();
+    await page.setViewportSize({width:1100,height:720});
+    await complete();
+    await page.locator('#tool-search').fill('采样点换算');
+    await page.locator('#workspace-tree button[data-id="sample-counter"]').click();
+    const panel = page.frameLocator('#workspace-view iframe[data-id="sample-counter"]');
+    const output = panel.locator('#samples');
+    assert.equal(await output.innerText(),'480');
+    await panel.locator('#ms').fill('25');
+    assert.equal(await output.innerText(),'1200');
+    await panel.locator('#rate').selectOption('96000');
+    assert.equal(await output.innerText(),'2400');
+    await settings();
+    await counter.getByRole('button',{name:'移除 采样点换算'}).click();
+    await page.getByRole('button',{name:'确认移除'}).click();
+    await counter.waitFor({state:'detached'});
+
+    // Share the same tool from a checkout with a category the recipient lacks.
+    await fs.cp(sample,copy,{recursive:true});
+    const manifest = path.join(copy,'mod.json');
+    const content = JSON.parse(await fs.readFile(manifest,'utf8'));
+    content.parent = 'missing-shared-category';
+    await fs.writeFile(manifest,JSON.stringify(content));
+    const fallback = page.getByRole('dialog',{name:'改为导入到「综合编辑」？'});
+    await page.setViewportSize({width:390,height:700});
+    await select(copy);
+    await fallback.waitFor();
+    await assertCenteredDialog(fallback);
+    await fallback.getByRole('button',{name:'取消'}).click();
+    await fallback.waitFor({state:'hidden'});
+    assert.equal(await example(),undefined);
+    await select(copy);
+    await fallback.getByRole('button',{name:'导入到综合编辑'}).click();
+    await counter.getByRole('button',{name:'启用 采样点换算'}).waitFor();
+    const added = await example();
+    assert.equal(added.parent,'editing');
+    assert.equal(added.installed,false);
+    assert.equal(await fs.readFile(manifest,'utf8'),JSON.stringify(content));
+    const bad = bundle({id:'bad-parent',parent:'tools',name:'无效',entry:'index.html'});
+    assert.equal((await post('/api/web-mods/import',{...bad,useDefaultCategory:true})).status,400);
+    console.log('PASS bundled counter, rate change, missing category cancel/confirm and unchanged source');
   } finally {
     if (browser) await browser.close();
     if (app) await stop(app.proc);

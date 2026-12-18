@@ -13,7 +13,7 @@ import webbrowser
 from .host import HostEntries, IdentityMismatch, OPEN, default_port, default_state, request_entry
 from .endpoints import allocating
 from .registry import Registry
-from .web_mods import MAX_REQUEST, ROUTE as WEB_MOD_ROUTE, WebMods
+from .web_mods import MAX_REQUEST, ROUTE as WEB_MOD_ROUTE, MissingCategory, WebMods
 from .lifetime import BrowserLifetime, PRESENCE, SCRIPT
 
 ROOT = Path(__file__).resolve().parent
@@ -198,6 +198,10 @@ class Handler(BaseHTTPRequestHandler):
                 if result is None:
                     return self.send_error(404)
                 return self.reply(200, *result)
+        except MissingCategory as exc:
+            return self.reply(400, "application/json", json.dumps({
+                "error": str(exc), "missingCategory": exc.parent
+            }, ensure_ascii=False))
         except (TypeError, ValueError, KeyError, RecursionError) as exc:
             message = str(exc) if self.path.startswith("/api/web-mods/") else ""
             return self.reply(400, "application/json", json.dumps({"error": message or "无法修改 Mod，请检查文件和当前状态。"}, ensure_ascii=False))

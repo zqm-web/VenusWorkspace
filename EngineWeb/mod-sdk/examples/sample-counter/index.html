@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>采样点换算</title>
+<style>
+  body { color-scheme: dark; margin: 0; background: #181b20; color: #f3f5f7; font: 15px system-ui; }
+  main { max-width: 32rem; margin: auto; padding: 2rem 1.25rem; }
+  h1 { font-size: 1.25rem; }
+  section { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0; }
+  label { flex: 1 1 10rem; color: #c1c9d5; }
+  input, select { display: block; width: 100%; box-sizing: border-box; margin-top: .5rem;
+    font: inherit; padding: .65rem; border: 1px solid #505965; background: #242932; border-radius: 6px; }
+  output { color: #7bdbc8; font: 600 2.5rem system-ui; font-variant-numeric: tabular-nums; }
+  small { color: #a4afbe; }
+</style>
+<main>
+  <h1>采样点换算</h1>
+  <section>
+    <label>时长（毫秒）<input id="ms" type="number" min="0" step="any" value="10"></label>
+    <label>采样率<select id="rate">
+      <option value="44100">44.1 kHz</option>
+      <option value="48000" selected>48 kHz</option>
+      <option value="96000">96 kHz</option>
+    </select></label>
+  </section>
+  <p><output id="samples" for="ms rate"></output> 个采样点</p>
+  <small>时长（毫秒）× 采样率（Hz）÷ 1000，四舍五入到整数</small>
+</main>
+<script>
+  const ms = document.querySelector('#ms');
+  const rate = document.querySelector('#rate');
+  const samples = document.querySelector('#samples');
+  function update() {
+    const count = Math.round(ms.valueAsNumber * Number(rate.value) / 1000);
+    samples.value = ms.validity.valid && Number.isSafeInteger(count) ? count : '—';
+  }
+  ms.addEventListener('input', update);
+  rate.addEventListener('change', update);
+  update();
+</script>
+</html>

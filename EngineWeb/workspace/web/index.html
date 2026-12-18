@@ -28,7 +28,10 @@
 <fieldset id="mod-controls" aria-label="Mod 管理">
   <div class="ws-mod ws-all"><label><input type="checkbox" id="mod-all" disabled> All</label><span id="mod-count"></span></div>
   <div class="ws-mod">
-    <div>Web Mod<small>选择包含 mod.json 的文件夹。导入后单独启用；需要访问工程的 Mod 会单独请求授权。</small></div>
+    <div>Web Mod<span id="workspace-code"></span>
+      <small>选择包含 mod.json 的文件夹。导入后需单独启用，访问工程时需授权。</small>
+      <small>工具只导入到当前工作区。若浏览器与 V 的编号不同，请右键 V 选择同一工作区目录。</small>
+    </div>
     <button type="button" class="btn pri" id="import-web-mod">导入 Mod</button>
     <input type="file" id="web-mod-folder" webkitdirectory multiple hidden>
   </div>
@@ -43,6 +46,16 @@
   <ul id="mod-catalog" class="ws-catalog" aria-labelledby="mod-catalog-title"></ul>
 </fieldset></section>
 <!-- settings content --></div></section>
+<dialog id="web-mod-category-dialog" class="ws-dialog" aria-labelledby="web-mod-category-title" aria-describedby="web-mod-category-text">
+  <form method="dialog">
+    <h3 id="web-mod-category-title">改为导入到「综合编辑」？</h3>
+    <p id="web-mod-category-text"></p>
+    <div class="ws-dialog-actions">
+      <button class="btn sec" value="cancel" autofocus>取消</button>
+      <button class="btn pri" value="import">导入到综合编辑</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="remove-web-mod-dialog" class="ws-dialog" aria-labelledby="remove-web-mod-title" aria-describedby="remove-web-mod-text">
   <form method="dialog">
     <h3 id="remove-web-mod-title">移除 Mod？</h3>

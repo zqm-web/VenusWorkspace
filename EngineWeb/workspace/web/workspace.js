@@ -15,6 +15,14 @@ let selectedRemoval = null;
 let navigationStore, treeScroll = 0;
 const navigationReady = restoreNavigation();
 
+// Compare the two entry points without exposing a local filesystem path.
+fetch('/workspace-identity', {cache:'no-store'})
+  .then(response => response.ok ? response.text() : '')
+  .then(identity => {
+    if (/^[a-f0-9]{64}$/.test(identity))
+      get('workspace-code').textContent = ' · 工作区编号 ' + identity.slice(0,8).toUpperCase();
+  }).catch(() => { /* The label is optional if the service is restarting. */ });
+
 async function restoreNavigation() {
   try {
     const hostSettings = window.venusPanelSettings;
@@ -86,6 +94,15 @@ function syncAll() {
   all.disabled = !bundled.length;
   get('mod-count').textContent = '预装项已启用 ' + count + ' / ' + bundled.length;
 }
+function confirmDefaultCategory(parent) {
+  const dialog = get('web-mod-category-dialog');
+  get('web-mod-category-text').textContent =
+    '当前工作区没有分类「' + parent + '」。只调整本机副本，原文件夹保持不变。';
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => dialog.addEventListener('close',
+    () => resolve(dialog.returnValue === 'import'), {once:true}));
+}
 async function changeMods(route, data, success) {
   const controls = get('mod-controls');
   controls.disabled = true;
@@ -94,6 +111,11 @@ async function changeMods(route, data, success) {
       body:JSON.stringify(data)});
     if (!response.ok) {
       const result = await response.json().catch(() => null);
+      if (route === '/api/web-mods/import' && result?.missingCategory && !data.useDefaultCategory) {
+        if (!await confirmDefaultCategory(result.missingCategory)) return;
+        return await changeMods(route, {...data,useDefaultCategory:true},
+          '已导入到「综合编辑」。请启用「工具」「综合编辑」和新工具。');
+      }
       throw Error(result?.error || '修改 Mod 失败。');
     }
     updates.postMessage('changed');

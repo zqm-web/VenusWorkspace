@@ -11,6 +11,12 @@ const {engineControls,toolControls} = require('./workspace-catalog.cjs');
 
 const tabControls = {agent:'#agent-inp',venus:'#search-inp','nuendo-commands':'#search-inp',ple:'#ple-filter-table'};
 const drawer = {'execution-log':'#log-sidebar','project-status':'#proj-sidebar'};
+const bundledIds = [
+  'tools','agent','venus','nuendo-commands','ple','connection-status','pin','execution-log','project-status',
+  'nuendo','nuendo-alignment','nuendo-edit','nuendo-batch','editing','engine',
+  'event-node-align','sfx-align','distribute','skill-clock','sheet-naming','harken-arrangement',
+  'harken-engine','random-container','xy-performance','sound-design','studio-web'
+];
 const frame = (page,id) => page.locator('#workspace-view iframe[data-id="' + id + '"]');
 const tab = (page,id) => page.locator('#workspace-tabs [data-id="' + id + '"]');
 const toolbar = (page,id) => page.locator('#workspace-toolbar [data-id="' + id + '"]');
@@ -51,13 +57,14 @@ async function waitRow(page, id, installed) {
   await row.getByRole('button',{name:installed ? /^停用 / : /^启用 /,includeHidden:true}).waitFor({state:'attached',timeout:9000});
 }
 async function chooseTool(page, node, catalog) {
-  await tab(page,'tools').click();
-  const groups = lineage(node,catalog).slice(1,-1);
+  const chain = lineage(node,catalog);
+  await tab(page,chain[0].id).click();
+  const groups = chain.slice(1,-1);
   for (const group of groups) {
     const control = page.locator('#workspace-tree section[data-id="' + group.id + '"] > button[aria-expanded]');
     if (await control.getAttribute('aria-expanded') !== 'true') await control.click();
   }
-  await page.locator('#workspace-tree button[data-id="' + node.id + '"]').click();
+  if (node.kind === 'tool') await page.locator('#workspace-tree button[data-id="' + node.id + '"]').click();
 }
 async function showPage(page, node, catalog) {
   if (node.kind === 'tab') await tab(page,node.id).click();
@@ -69,9 +76,14 @@ async function showPage(page, node, catalog) {
   if (engineControls[node.page]) {
     const nested = doc.locator('iframe[data-tool="' + node.page + '"]');
     control = nested.contentFrame().locator(engineControls[node.page]);
-  } else {
+  } else if (tabControls[node.page] || toolControls[node.page]) {
     if (node.kind === 'tool') await doc.locator('.tool-view.on[data-tool="' + node.page + '"]').waitFor();
     control = doc.locator(tabControls[node.page] || toolControls[node.page]);
+  } else {
+    // Source extensions have no product-specific control selector in this suite.
+    const response = await page.request.get(new URL('/mod/' + node.id,page.url()).href);
+    assert.equal(response.status(),200,node.id + ' page');
+    control = doc.locator('body');
   }
   await control.waitFor({state:'attached',timeout:25000});
   if (node.kind === 'tab' || engineControls[node.page]) await control.waitFor({timeout:25000});
@@ -79,6 +91,15 @@ async function showPage(page, node, catalog) {
 }
 async function activate(page, target, probe, catalog) {
   if (target.kind !== 'toolbar') {
+    if (!probe.page) {
+      // A new category can be empty until the user imports a Web Mod.
+      await chooseTool(page,probe,catalog);
+      const control = probe.kind === 'tab' ? tab(page,probe.id) :
+        page.locator('#workspace-tree section[data-id="' + probe.id + '"] > button');
+      await control.waitFor({state:'visible',timeout:9000});
+      assert.ok((await control.innerText()).includes(probe.name));
+      return;
+    }
     const control = await showPage(page,probe,catalog);
     return control.evaluate(el => el.ownerDocument.defaultView.performance.timeOrigin);
   }
@@ -120,8 +141,7 @@ async function scenario(browser, f, target, catalog) {
   const otherId = target.id === 'agent' ? 'venus' : 'agent';
   const other = catalog.find(n => n.id === otherId);
   const structure = !target.page && target.kind !== 'toolbar';
-  const probe = structure ? catalog.find(n => n.kind === 'tool' && lineage(n,catalog).some(p => p.id === target.id)) : target;
-  assert.ok(probe,target.id);
+  const probe = structure ? catalog.find(n => n.kind === 'tool' && lineage(n,catalog).some(p => p.id === target.id)) ?? target : target;
   let app = f.app;
   try {
     await openPage(peer,app.url);
@@ -146,9 +166,9 @@ async function scenario(browser, f, target, catalog) {
       assert.ok(await original.evaluate(el => el.isConnected));
     } else {
       await showPage(peer,other,catalog);
-      assert.equal(await frame(peer,probe.id).isVisible(),false);
+      if (probe.page) assert.equal(await frame(peer,probe.id).isVisible(),false);
       const returned = await activate(peer,target,probe,catalog);
-      assert.equal(returned,original,'Returning to ' + target.id + ' replaced its page instance');
+      if (probe.page) assert.equal(returned,original,'Returning to ' + target.id + ' replaced its page instance');
     }
     await activate(admin,target,probe,catalog);
     await management(admin).click();
@@ -177,7 +197,7 @@ async function scenario(browser, f, target, catalog) {
     await checkState(f,catalog,installed);
     await waitRow(peer,target.id,true);
     const remounted = await activate(peer,target,probe,catalog);
-    if (target.kind !== 'toolbar') assert.notEqual(remounted,original,'Uninstalled document should be gone');
+    if (probe.page) assert.notEqual(remounted,original,'Uninstalled document should be gone');
     if (targetPort) assert.ok(listener(targetPort),'Missing module service');
     await admin.close();
     assert.equal(app.proc.exitCode,null);
@@ -209,7 +229,9 @@ async function main() {
   const first = await fixture(root,'catalog');
   try {
     const catalog = await saved(first.app.url);
-    assert.equal(catalog.length,26 + Number(catalog.some(node => node.id === 'prolayer')));
+    const available = new Set(catalog.map(node => node.id));
+    assert.equal(available.size,catalog.length,'Duplicate Mod ID');
+    for (const id of bundledIds) assert.ok(available.has(id),'Missing bundled Mod: ' + id);
     const ids = process.argv.slice(2);
     const jobs = ids.length ? ids.map(id => {
       const node = catalog.find(n => n.id === id);

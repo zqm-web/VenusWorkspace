@@ -24,6 +24,12 @@ MANIFEST_FIELDS = {"id", "name", "kind", "parent", "entry", "description", "orde
 HOST_CAPABILITIES = {"markers.read", "markers.rename"}
 
 
+class MissingCategory(ValueError):
+    def __init__(self, parent):
+        self.parent = parent
+        super().__init__(f"当前工作区没有分类「{parent}」。")
+
+
 def valid_path(name):
     return (isinstance(name, str) and len(name) <= 240
             and all(PART.fullmatch(part) for part in name.split("/")))
@@ -101,8 +107,12 @@ class WebMods:
         node, files = read_bundle(data)
         if node["id"] in base_nodes:
             raise ValueError("不能覆盖内置或本机预装的 Mod ID。")
+        if node["parent"] not in base_nodes and base_nodes.get("editing", {}).get("kind") == "category":
+            if data.get("useDefaultCategory") is not True:
+                raise MissingCategory(node["parent"])
+            node["parent"] = "editing"
         if base_nodes.get(node["parent"], {}).get("kind") != "category":
-            raise ValueError("找不到 parent 指定的工具分类。")
+            raise ValueError("parent 必须指向工作区中已有的工具分类。")
         with closing(sqlite3.connect(self.database)) as db, db:
             try:
                 db.execute("INSERT INTO web_mods VALUES (?, ?, ?, ?, 0, ?)",

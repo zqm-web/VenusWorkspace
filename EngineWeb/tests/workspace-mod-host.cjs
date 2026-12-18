@@ -12,9 +12,9 @@ async function run() {
   const root = path.resolve(__dirname,'../mod-sdk');
   const dirs = [];
   for (const name of ['marker-preview','marker-rename']) {
-    const target = path.join(temp,name);
-    await fs.cp(path.join(root,'examples',name),target,{recursive:true});
-    await fs.copyFile(path.join(root,'workspace-host-client.js'),path.join(target,'workspace-host-client.js'));
+    const target = path.join(root,'examples',name);
+    assert.deepEqual(await fs.readFile(path.join(target,'workspace-host-client.js')),
+      await fs.readFile(path.join(root,'workspace-host-client.js')), name + ' must ship the current SDK client');
     dirs.push(target);
   }
   const state = path.join(temp,'state');

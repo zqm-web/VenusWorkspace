@@ -1,0 +1,6 @@
+{
+  "id": "sample-counter",
+  "name": "采样点换算",
+  "parent": "editing",
+  "entry": "index.html"
+}

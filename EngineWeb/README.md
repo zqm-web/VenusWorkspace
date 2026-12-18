@@ -47,11 +47,15 @@
 
 ## 选择 Host 版本
 
+[从源码构建 Harken Host 和试听工具](HARKEN_HOST.md#从源码构建) · [播放测试音](HARKEN_HOST.md#连接引擎并播放测试音)
+
 在 **下次启动的 Host** 粘贴新版 `harken_host.exe` 的本机绝对路径，点 **保存路径**。页面显示该文件的构建版本。正在运行的版本、路径和 PID 始终显示在 **当前会话**。所有窗口释放引擎后，再次接入会启动已选文件。
 
 新电脑试听需要支持 Remote v3 的 Harken Host。工作台会查找本机安装和 PATH，也支持用环境变量 `HARKEN_HOST` 指定文件。如果路径为空，在引擎页填写本机的 `harken_host.exe` 并保存。随机容器和 XY 试听还需同版本的 `packc.exe` 和兼容的 `make_world.exe`，可以放在 Host 旁。只有编译工具源码时才需要 Harken SDK。
 
-## 其他 Web 工具怎样使用引擎
+## 工作台内置页面怎样使用引擎
+
+以下接口供集成在引擎工作台内的页面使用。通过「导入 Mod」添加的网页在隔离环境里运行，只能申请 [Mod Host API](mod-sdk/README.md) 提供的工程操作。
 
 在独立浏览器工作台中，工具脚本通过 `window.VenusHarken` 使用当前窗口的连接。用户在引擎页点过「接入引擎」后，工具可直接用 `await window.VenusHarken.audition()` 播放现有测试音。该操作返回引擎报告的 `voice` 和 `firing`。操作失败时，调用方通过 `catch` 获取原因。
 
