@@ -1,5 +1,7 @@
 # VenusWorkspace
 
+Copyright 2026 zhuqiming · [Apache-2.0](LICENSE) · [发布范围](OPEN_SOURCE_RELEASE_NOTICE.md) · [参与开发](CONTRIBUTING.md)
+
 VenusWorkspace 是面向声音设计的本地工作区，包含 26 个预装 Mod，其中有 11 个工具页面。Windows 浏览器和 Nuendo 的 V 窗口使用同一份源码。首次打开只有左上角的 V 标识、标题和右侧的设置入口。
 
 ## 选择入口

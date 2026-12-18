@@ -1,5 +1,17 @@
 # Third-party notices
 
+## Harken Studio icons
+
+Copyright 2026 XD.
+
+This product includes software developed by XD.
+
+The 13 SVG files in `HarkenStudioWeb/public/icons/` come from
+[HarkenStudio/Resources/icons](https://github.com/xindong/harken-studio/tree/f09b980769dc4843530333781454f41650a64d17/HarkenStudio/Resources/icons).
+The upstream file `settings.svg` is distributed as `conversion.svg`.
+The other files retain their upstream names. The artwork is unchanged.
+See [Apache License 2.0](LICENSE) and the [upstream notice](https://github.com/xindong/harken-studio/blob/f09b980769dc4843530333781454f41650a64d17/NOTICE).
+
 ## websockets 15.0.1
 
 Bundled in EngineWeb/vendor/. The following notice applies to this dependency.
