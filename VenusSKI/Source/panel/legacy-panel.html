@@ -398,8 +398,12 @@
         <div class="msg-t" id="init-time"></div>
       </div>
     </div>
+    <div style="padding:7px 10px;background:#181818;color:#aaa;font-size:11px;line-height:1.55;flex-shrink:0">
+      <label style="cursor:pointer;color:#ddd"><input type="checkbox" autocomplete="off" id="agent-share" onchange="changeAgentPrivacy()"> 允许发送工程信息并操作 Nuendo</label>
+      <div id="agent-disclosure" aria-live="polite">仅发送对话和系统提示。切换权限会开始新对话。</div>
+    </div>
     <div class="inp-wrap">
-      <textarea class="inp" id="agent-inp" rows="1" placeholder="描述任务，Agent 自动选择能力..." onkeydown="handleKey(event)"></textarea>
+      <textarea class="inp" id="agent-inp" rows="1" placeholder="输入消息…" onkeydown="handleKey(event)"></textarea>
       <div class="send-btn" id="send-btn" onclick="sendAgent()">&#8593;</div>
       <div class="send-btn" id="stop-btn" onclick="stopAgent()" style="display:none;background:#8b0000;font-size:14px;">&#9632;</div>
     </div>
@@ -411,7 +415,7 @@
         <option value="gemini">Gemini</option>
         <option value="custom">自定义</option>
       </select>
-      <input class="api-bar-input" type="password" id="api-key" placeholder="粘贴 API Key..." oninput="onKeyInput()">
+      <input class="api-bar-input" type="password" autocomplete="off" title="密钥仅在当前工作区窗口内存中使用" id="api-key" placeholder="粘贴 API Key..." oninput="onKeyInput()">
       <div class="api-tag off" id="api-tag">未配置</div>
     </div>
     <div style="padding:4px 10px;background:#141414;border-top:1px solid #0d0d0d;display:flex;justify-content:flex-end;flex-shrink:0">
@@ -551,7 +555,7 @@
           </div>
           <div class="field">
             <label>API Key <span id="sp-keyhint" style="color:#555;font-weight:normal;text-transform:none;letter-spacing:0;font-size:10px"></span></label>
-            <input type="password" id="sp-apikey" placeholder="API Key">
+            <input type="password" autocomplete="off" id="sp-apikey" placeholder="API Key（仅本窗口有效）">
             <div class="hint">仅存储在本地 localStorage，不上传。</div>
           </div>
           <div class="row">
@@ -572,7 +576,7 @@
           <div class="btn-row">
             <div class="btn pri" onclick="saveSettings()">保存</div>
             <div class="btn sec" onclick="testConn()">测试 IPC</div>
-            <div class="btn dan" onclick="clearKey()">清除 Key</div>
+            <div class="btn dan" onclick="clearKey()">清除本窗口 Key</div>
           </div>
         </div>
       </div>
@@ -726,7 +730,7 @@
         </div>
         <div class="field">
           <label>API Key <span id="sp-keyhint" style="color:#555;font-weight:normal;text-transform:none;letter-spacing:0;font-size:10px"></span></label>
-          <input type="password" id="sp-apikey" placeholder="API Key">
+          <input type="password" autocomplete="off" id="sp-apikey" placeholder="API Key（仅本窗口有效）">
           <div class="hint">仅存储在本地 localStorage，不上传。</div>
         </div>
         <div class="row">
@@ -747,7 +751,7 @@
         <div class="btn-row">
           <div class="btn pri" onclick="saveSettings()">保存</div>
           <div class="btn sec" onclick="testConn()">测试 IPC</div>
-          <div class="btn dan" onclick="clearKey()">清除 Key</div>
+          <div class="btn dan" onclick="clearKey()">清除本窗口 Key</div>
         </div>
       </div>
     </div>

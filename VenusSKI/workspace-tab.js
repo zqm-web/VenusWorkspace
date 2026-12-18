@@ -27,11 +27,14 @@ switch (document.body.dataset.workspacePage) {
       select.value = getCurrentProvider().id;
       const key = document.getElementById('api-key');
       const provider = getCurrentProvider();
-      key.value = panelSettings.getItem('venus_apikey_' + provider.id) || '';
+      key.value = agentKey(provider.id) || '';
       key.placeholder = provider.keyHint || 'API Key...';
       updateApiStatus();
+      updateAgentDisclosure();
     }
     syncProvider();
+    keyOwner.addEventListener('venus-session-key', syncProvider);
+    window.addEventListener('pagehide', () => keyOwner.removeEventListener('venus-session-key', syncProvider));
     window.addEventListener('storage', syncProvider);
     window.addEventListener('venus-settings-ready', syncProvider);
     window.addEventListener('venus-setting-changed', syncProvider);

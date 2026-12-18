@@ -12,7 +12,7 @@
   const pending = new Map();
   let sequence = 0, origin, proof, port, timer, opening = false;
   const windowActions = new Set(['drag-start','resize-n','resize-nw','resize-ne','wnd-close','wnd-minimize','topmost','set-alpha','resize']);
-  const settingKey = key => typeof key === 'string' && /^venus_[a-z0-9_.-]+$/i.test(key);
+  const settingKey = key => typeof key === 'string' && !/^venus_apikey_/i.test(key) && /^venus_[a-z0-9_.-]+$/i.test(key);
   function ipc(capability, params) {
     const callId = String(++sequence);
     return new Promise((resolve, reject) => {

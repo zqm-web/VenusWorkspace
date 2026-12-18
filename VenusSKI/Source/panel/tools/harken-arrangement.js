@@ -176,7 +176,7 @@
     if (!state || state.standby) { title = '正在连接接收程序…'; }
     else if (!n?.connected) { title = n?.error === 'noActiveProject' ? 'Nuendo 里没有打开的工程' : '没有连接到 Nuendo'; detail = '打开 Nuendo 工程后，这里显示循环标记和本次导出的预览。'; }
     else if (m.writable) {
-      const count = {create:0, update:0, none:0, nameTaken:0, reading:0, unresolved:0, offline:0, blocked:0};
+      const count = {create:0, update:0, none:0, nameTaken:0, orphanBinding:0, reading:0, unresolved:0, offline:0, blocked:0};
       const rows = markers().filter(isChecked);
       for (const row of rows) count[row.plan]++;
       if (!rows.length) { title = '缩混窗口里没有勾选标记'; detail = '在左侧「导出」一列或 Nuendo 缩混窗口里勾选要导出的标记。'; }
@@ -185,6 +185,7 @@
           (count.none ? ' · 跳过 ' + count.none + '（未编排）' : '') +
           (count.reading ? ' · 正在读取目录 ' + count.reading : '') +
           (count.offline ? ' · 等待 Harken ' + count.offline : '') +
+          (count.orphanBinding ? ' · 导出后确认改绑 ' + count.orphanBinding : '') +
           (count.unresolved + count.blocked + count.nameTaken ? ' · 需处理 ' + (count.unresolved + count.blocked + count.nameTaken) : '');
         detail = '在 Nuendo「导出音频缩混」点「导出音频」即可。' + (count.none ? '未编排的条目会被跳过，不写入 Harken。' : '');
       }
@@ -225,6 +226,11 @@
     if (row.plan === 'none') add('', isChecked(row) && writable() ? '跳过' : '未编排', isChecked(row) && writable() ? '不写入 Harken' : '');
     else if (row.plan === 'create') add('create', '新建', target);
     else if (row.plan === 'update') add('update', '更新', sound, b?.takeover ? 'Harken 里已有同名 Sound「' + b.soundName + '」，导出时换成这次的文件，之后作为这条标记的 Sound 更新。' : '');
+    else if (row.plan === 'orphanBinding') {
+      const original = row.originalMarker;
+      const label = ['原绑定标记', original?.trackTitle, original && '#' + original.id, '已不存在'].filter(Boolean).join(' ');
+      add('blocked', label, '导出后可确认绑定到当前标记 #' + row.id);
+    }
     else if (row.plan === 'nameTaken') add('blocked', '名称已占用', '同名 Sound 已绑定其他标记');
     else if (row.plan === 'reading') add('', '正在读取目录', target);
     else if (row.plan === 'unresolved') add('unresolved', '目标待确认', '请重新选择', '原目标位置在 Harken 工程里找不到了，请重新选择。');
@@ -320,7 +326,8 @@
     if (item.state === 'done' && item.pack?.state === 'failed') button('重新打包', send('repack'));
     if (withActions) {
       if (item.state === 'confirm') {
-        if (item.code === 'soundMissing') button('重新新建这条 Sound', send('recreate')); else button('确认并更新', send('confirm'));
+        if (item.code === 'orphanBinding') button('确认改绑并写入', () => act('/delivery', {id:item.id, action:'confirm', proposal:item.proposal}));
+        else if (item.code === 'soundMissing') button('重新新建这条 Sound', send('recreate')); else button('确认并更新', send('confirm'));
         button('放弃这份文件', send('dismiss'));
       } else if (item.state === 'waiting') { button('立即重试', send('retry')); button('放弃这份文件', send('dismiss')); }
       else if (item.state === 'skipped' && item.markerId != null && sameItemContext()) button('编排这条标记并写入', retarget);

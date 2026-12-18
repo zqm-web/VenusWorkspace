@@ -599,6 +599,34 @@ function summarizeToolResult(origName, resultStr) {
 }
 
 let agentTurn = null;
+let historyScope = '';
+function sharingProject() {
+  return !!document.getElementById('agent-share')?.checked;
+}
+function modelEndpoint(prov) {
+  return prov.id === 'custom' ? (panelSettings.getItem('venus_endpoint_custom') || '') : prov.endpoint;
+}
+let lastDestination;
+function updateAgentDisclosure() {
+  const label = document.getElementById('agent-disclosure');
+  if (!label) return;
+  const provider = getCurrentProvider();
+  const target = modelEndpoint(provider);
+  if (lastDestination !== undefined && lastDestination !== target && sharingProject()) {
+    document.getElementById('agent-share').checked = false;
+    newConversation();
+  }
+  lastDestination = target;
+  let destination = '未设置端点';
+  try { destination = new URL(modelEndpoint(provider)).host; } catch {}
+  label.textContent = destination + (sharingProject()
+    ? ' 将收到对话、系统提示、轨道名、类型、事件数量和工具结果。工具可读写工程。'
+    : ' 仅接收对话和系统提示。工程工具已关闭。') + ' 切换权限会开始新对话。';
+}
+function changeAgentPrivacy() {
+  newConversation();
+  updateAgentDisclosure();
+}
 
 function showAgentRunning(running) {
   _agentRunning = running;
@@ -615,11 +643,17 @@ async function sendAgent() {
   addChat('u', text);
 
   const prov = getCurrentProvider();
-  const apiKey = panelSettings.getItem('venus_apikey_' + prov.id) || '';
+  const apiKey = agentKey(prov.id) || '';
   if (!apiKey && prov.id !== 'custom') {
     addChat('a', '请先在设置中配置 ' + prov.name + ' 的 API Key。');
     return;
   }
+  updateAgentDisclosure();
+  const share = sharingProject();
+  const endpoint = modelEndpoint(prov);
+  const scope = JSON.stringify([share, prov.id, endpoint]);
+  if (historyScope !== scope) chatHistory = [];
+  historyScope = scope;
   const turn = {
     controller: new AbortController(),
     resumeHistory: chatHistory.slice(),
@@ -649,15 +683,15 @@ async function sendAgent() {
       '- 需要最新 Marker 列表时 → 调用 List_Markers。\n' +
       '- 执行了修改操作后，若需确认结果 → 调用 Project_Snapshot 验证。\n' +
       '- Event 详情在工程上下文中未预加载，需要时主动调用 Project_Snapshot 读取。';
-    await ensureProjectFresh();
+    if (share) await ensureProjectFresh();
     if (signal.aborted) return;
-    const sysPrompt = projectContext
+    const sysPrompt = !share ? (panelSettings.getItem('venus_sysprompt') || '你是 Venus Agent。当前只聊天，不能读取或操作工程。') : projectContext
       ? _basePrompt + '\n\n---\n' + projectContext
       : _basePrompt;
     const customModel = panelSettings.getItem('venus_model_custom_' + prov.id) || '';
     const model = customModel || getPresetModel(prov);
     const maxTokens = parseInt(panelSettings.getItem('venus_max_tokens') || '4096');
-    const tools = buildToolSchemas(prov.type);
+    const tools = share ? buildToolSchemas(prov.type) : [];
 
     // chatHistory is stored in Anthropic format (most expressive)
     chatHistory.push({ role: 'user', content: text });
@@ -685,9 +719,6 @@ async function sendAgent() {
     for (let iter = 0; iter < MAX_ITER; iter++) {
       if (signal.aborted) return;
       // Build provider-specific message array
-      const endpoint = prov.id === 'custom'
-        ? (panelSettings.getItem('venus_endpoint_custom') || '')
-        : prov.endpoint;
       const msgs = prov.type === 'anthropic' ? chatHistory : toOpenAIMessages(chatHistory, endpoint);
 
       let data;
@@ -760,6 +791,12 @@ async function sendAgent() {
         }
       }
 
+      if (!share && toolCalls.length) {
+        chatHistory = turn.resumeHistory;
+        document.getElementById(thinkId)?.closest('.msg')?.remove();
+        addChat('a', '工程工具已关闭，未执行模型请求的操作。');
+        return;
+      }
       // ── No tool calls → final answer ─────────────────────────────────────
       if (toolCalls.length === 0) {
         const thinkEl = document.getElementById(thinkId);
@@ -858,16 +895,15 @@ function newConversation() {
   const chat = document.getElementById('chat');
   const prov = getCurrentProvider();
   chat.innerHTML = `<div class="msg a"><div class="bubble">新对话已开始（${prov.name}）。描述你想在 Nuendo 中完成的任务。</div><div class="msg-t">${now()}</div></div>`;
-  initProjectContext();
-  startEventPoller();
+  if (sharingProject()) { initProjectContext(); startEventPoller(); }
 }
 
 // Auto-init on page load (Nuendo may already have a project open)
 window.addEventListener('load', () => {
+  updateAgentDisclosure();
   if (!panelBridge || !document.getElementById('chat')) return;
   setTimeout(() => {
-    initProjectContext();
-    startEventPoller();
+    if (sharingProject()) { initProjectContext(); startEventPoller(); }
   }, 1500);  // wait for WebView2 bridge to settle
 });
 

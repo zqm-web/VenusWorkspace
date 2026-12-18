@@ -245,13 +245,27 @@ function addChat(role, text, cls = '', id = '') {
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
+// Only the current workspace window owns this map. Never serialize it to the V bridge.
+const keyOwner = document.body.dataset.workspacePage === 'agent' && parent !== window &&
+  parent.location.origin === location.origin ? parent : window;
+const windowKeys = keyOwner.venusSessionKeys ??= new Map();
+function keySlot(id) {
+  return id === 'custom' ? id + ':' + (panelSettings.getItem('venus_endpoint_custom') || '') : id;
+}
+function agentKey(id) { return windowKeys.get(keySlot(id)) || ''; }
+function setAgentKey(id, value) {
+  if (value) windowKeys.set(keySlot(id), value);
+  else windowKeys.delete(keySlot(id));
+  keyOwner.dispatchEvent(new Event('venus-session-key'));
+}
+
 function spProviderChange() {
   const sel = document.getElementById('sp-provider');
   const provId = sel ? sel.value : 'anthropic';
   const prov = PROVIDERS.find(p => p.id === provId) || PROVIDERS[0];
   // Update key field
   const keyEl = document.getElementById('sp-apikey');
-  if (keyEl) keyEl.value = panelSettings.getItem('venus_apikey_' + provId) || '';
+  if (keyEl) keyEl.value = agentKey(provId) || '';
   // Update key hint
   const hint = document.getElementById('sp-keyhint');
   if (hint) hint.textContent = '(' + (prov.keyHint || '') + ')';
@@ -259,7 +273,12 @@ function spProviderChange() {
   const epField = document.getElementById('sp-endpoint-field');
   if (epField) epField.style.display = provId === 'custom' ? 'block' : 'none';
   const epEl = document.getElementById('sp-endpoint');
-  if (epEl) epEl.value = panelSettings.getItem('venus_endpoint_custom') || '';
+  if (epEl) {
+    epEl.value = panelSettings.getItem('venus_endpoint_custom') || '';
+    epEl.oninput = () => {
+      if (keyEl && provId === 'custom') keyEl.value = windowKeys.get('custom:' + epEl.value.trim()) || '';
+    };
+  }
   // Rebuild model dropdown
   const modelSel = document.getElementById('sp-model');
   if (modelSel) {
@@ -317,19 +336,18 @@ function saveSettings() {
   // Sync api-provider dropdown in bar
   const barSel = document.getElementById('api-provider');
   if (barSel) barSel.value = provId;
+  const epEl = document.getElementById('sp-endpoint');
+  if (epEl && provId === 'custom') panelSettings.setItem('venus_endpoint_custom', epEl.value.trim());
   // Save key
   const keyEl = document.getElementById('sp-apikey');
   if (keyEl) {
-    panelSettings.setItem('venus_apikey_' + provId, keyEl.value);
+    setAgentKey(provId, keyEl.value);
     // Sync bar key field if same provider
     if (provId === (panelSettings.getItem('venus_provider') || 'anthropic')) {
       const barKey = document.getElementById('api-key');
       if (barKey) barKey.value = keyEl.value;
     }
   }
-  // Save endpoint for custom
-  const epEl = document.getElementById('sp-endpoint');
-  if (epEl) panelSettings.setItem('venus_endpoint_custom', epEl.value.trim());
   // Save model
   const modelSel = document.getElementById('sp-model');
   const custMod = document.getElementById('sp-model-custom');
@@ -354,9 +372,10 @@ function testConn() {
 }
 function clearKey() {
   const prov = getCurrentProvider();
-  panelSettings.removeItem('venus_apikey_' + prov.id);
+  const id = document.getElementById('sp-provider')?.value || prov.id;
+  setAgentKey(id, '');
   const barKey = document.getElementById('api-key');
-  if (barKey) barKey.value = '';
+  if (barKey && id === prov.id) barKey.value = '';
   const spKey = document.getElementById('sp-apikey');
   if (spKey) spKey.value = '';
   updateApiStatus();
@@ -370,23 +389,24 @@ function onProviderChange() {
   const prov = PROVIDERS.find(p => p.id === provId) || PROVIDERS[0];
   const keyEl = document.getElementById('api-key');
   if (keyEl) {
-    keyEl.value = panelSettings.getItem('venus_apikey_' + provId) || '';
+    keyEl.value = agentKey(provId) || '';
     keyEl.placeholder = prov.keyHint || 'API Key...';
   }
   updateApiStatus();
+  updateAgentDisclosure();
 }
 
 function onKeyInput() {
   const prov = getCurrentProvider();
   const v = document.getElementById('api-key').value;
-  panelSettings.setItem('venus_apikey_' + prov.id, v);
+  setAgentKey(prov.id, v);
   updateApiStatus();
 }
 
 // ── API status ────────────────────────────────────────────────────────────────
 function updateApiStatus() {
   const prov = getCurrentProvider();
-  const v = panelSettings.getItem('venus_apikey_' + prov.id) || document.getElementById('api-key')?.value || '';
+  const v = agentKey(prov.id) || document.getElementById('api-key')?.value || '';
   const tag = document.getElementById('api-tag');
   if (!tag) return;
   if (prov.id === 'custom') {

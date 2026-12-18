@@ -10,7 +10,7 @@ selCapByName('Transport Info');
   const sel = document.getElementById('api-provider');
   if (sel) sel.value = saved;
   const prov = getCurrentProvider();
-  const key = panelSettings.getItem('venus_apikey_' + prov.id) || '';
+  const key = agentKey(prov.id) || '';
   const keyEl = document.getElementById('api-key');
   if (keyEl) { keyEl.value = key; keyEl.placeholder = prov.keyHint || 'API Key...'; }
   updateApiStatus();

@@ -99,7 +99,7 @@ async function attachNative(context, env, openConnector = connector, handleHostR
       if (params.probe === 'first') await sleep(150);
       return {success:true,projectName:'Host round trip',sampleRate:48000,probe:params.probe};
     }
-    if (request.capability === 'Project Snapshot') return {success:true,tracks:[],sampleRate:48000};
+    if (request.capability === 'Project Snapshot') return {success:true,tracks:[{name:'private-track',type:'audio',index:0,events:[]}],sampleRate:48000};
     return {success:false,error:'Fixture does not execute host commands'};
   });
   await context.addInitScript(trustedEntry => {
@@ -204,15 +204,45 @@ async function main() {
     assert.deepEqual((await Promise.all([first,second])).map(result => result.probe),['first','second']);
 
     assert.equal(await agent.locator('#api-provider').inputValue(),'custom');
-    assert.equal(await agent.locator('#api-key').inputValue(),'fixture-only-key');
+    assert.equal(await agent.locator('#api-key').inputValue(),'');
     await button(shell,'设置').click();
     await shell.locator('[data-settings="api"]').click();
     assert.equal(await shell.locator('#sp-endpoint').inputValue(),'http://localhost:1/fixture');
     await shell.locator('#sp-apikey').fill('edited-fixture-key');
     await shell.locator('[onclick="saveSettings()"]').click();
     await until(async () => (await agent.locator('#api-key').inputValue()) === 'edited-fixture-key','settings update in Agent');
-    assert.equal(await file.evaluate(() => localStorage.getItem('venus_apikey_custom')),'edited-fixture-key');
+    assert.equal(await file.evaluate(() => localStorage.getItem('venus_apikey_custom')),'fixture-only-key');
     assert.equal(await shell.locator('body').evaluate(() => localStorage.getItem('venus_apikey_custom')),null);
+    assert.equal(await shell.locator('body').evaluate(() => venusPanelSettings.getItem('venus_apikey_custom')),null);
+    const checkPrivacy = await agent.locator('body').evaluate(async () => {
+      const calls = [];
+      window.fetch = async (url, options) => {
+        calls.push(JSON.parse(options.body));
+        const message = calls.length === 1
+          ? {tool_calls:[{id:'test',function:{name:'Never_Run',arguments:'{}'}}]}
+          : {content:'ok'};
+        return Response.json({choices:[{message}]});
+      };
+      const share = document.querySelector('#agent-share');
+      if (share.checked) throw Error('Sharing must be opt-in');
+      for (const text of ['first','private-chat','last']) {
+        if (text !== 'first') share.click();
+        document.querySelector('#agent-inp').value = text;
+        await sendAgent();
+      }
+      return calls;
+    });
+    assert.equal(checkPrivacy.length,3);
+    assert.ok(!checkPrivacy[0].tools && !checkPrivacy[2].tools);
+    assert.ok(checkPrivacy[1].tools.length);
+    assert.match(JSON.stringify(checkPrivacy[1]),/private-track/);
+    assert.doesNotMatch(JSON.stringify([checkPrivacy[0],checkPrivacy[2]]),/private-track|private-chat/);
+    assert.ok(!trace.reads.some(item => item.capability === 'Never Run'));
+    const isolated = await native.newPage();
+    const isolatedShell = await readyHost(isolated);
+    await tab(isolatedShell,'agent').click();
+    assert.equal(await mod(isolatedShell,'agent').locator('#api-key').inputValue(),'');
+    await isolated.close();
     await tab(shell,'nuendo-commands').click();
     await until(() => trace.reads.some(r => r.capability === 'List Commands' && r.xmlPath === 'fixture-command-list.xml'),'saved command XML');
     await tab(shell,'tools').click();
