@@ -96,7 +96,7 @@ Harken Host 在本机运行音频引擎，负责播放测试音、随机容器�
 
 ### 去哪里获取
 
-- [查看 Harken Host 源码](https://github.com/xindong/harken-studio/tree/HarkenStudio-0.9.4/HarkenEngine/Tool/Host)或[下载已验证的 0.9.4 源码 ZIP](https://github.com/xindong/harken-studio/archive/refs/tags/HarkenStudio-0.9.4.zip)。[官方发布页](https://github.com/xindong/harken-studio/releases)上 0.9.1 至 0.10.1 的六个 Windows 包均未附带 `harken_host.exe`。目前未找到官方单独提供的 Host 可执行文件。没有现成文件时，可按下方折叠说明从源码构建。
+- [查看 Harken Host 源码](https://github.com/xindong/harken-studio/tree/HarkenStudio-0.9.4/HarkenEngine/Tool/Host)或[下载已验证的 0.9.4 源码 ZIP](https://github.com/xindong/harken-studio/archive/refs/tags/HarkenStudio-0.9.4.zip)。
 - [Harken Studio 官网](https://harkenstudio.xd.com/)和[中文教程](https://harkenstudio.xd.com/tutorial/zh/index.html)介绍如何安装和使用 Studio。要在工作区里编辑 `.hsp` 工程，请安装带 `HarkenStudioCLI.exe` 的版本，再按 [Harken Studio Web 使用说明](HarkenStudioWeb/README.md)打开工程。这个 CLI 不能代替 Host。
 
 ### 连接引擎并播放测试音
